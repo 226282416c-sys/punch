@@ -203,6 +203,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
 .hint{background:var(--surface-2);border-radius:14px;padding:10px 12px;font-size:.86rem;color:var(--muted)}
 .hint b{color:var(--ink);font-weight:500}
 /* 小盆栽精靈 */
+.festtag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--out-soft);color:var(--out);font-size:.74rem;font-weight:700}
 .garden{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:4px;position:relative}
 .bubble{position:relative;background:var(--surface);border-radius:18px;padding:10px 14px;box-shadow:var(--shadow);max-width:min(330px,88vw);font-size:.93rem;line-height:1.6;text-align:center;min-height:2.6em;transition:opacity .25s}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:var(--surface);transform:translateX(-50%) rotate(45deg);border-radius:3px}
@@ -759,6 +760,187 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${scale})">${g}</g>`;
   }
 
+  // ---- 節慶限定：節日當週（週一～週日）換成應景造型，過了就回到原本的生長階段 ----
+  // 農曆節日：2026–2035 用查證過的日期（2027 春節依人事總處行事曆為 2/6）；之後的年份用瀏覽器內建農曆推算
+  const LUNAR = {
+    2026: ["02-17", "06-19", "09-25"], 2027: ["02-06", "06-09", "09-15"], 2028: ["01-26", "05-28", "10-03"],
+    2029: ["02-13", "06-16", "09-22"], 2030: ["02-03", "06-05", "09-12"], 2031: ["01-23", "06-24", "10-01"],
+    2032: ["02-11", "06-12", "09-19"], 2033: ["01-31", "06-01", "09-08"], 2034: ["02-19", "06-20", "09-27"],
+    2035: ["02-08", "06-10", "09-16"],
+  };
+  function lunarDays(y) {
+    if (LUNAR[y]) return LUNAR[y].map(md => `${y}-${md}`);
+    try {
+      const f = new Intl.DateTimeFormat("en-u-ca-chinese", { month: "numeric", day: "numeric", timeZone: "Asia/Taipei" });
+      const out = [null, null, null]; let d = `${y}-01-15`;
+      for (let i = 0; i < 300 && d.slice(0, 4) == y; i++, d = addDays(d, 1)) {
+        const p = f.formatToParts(new Date(d + "T12:00:00+08:00")), m = p.find(x => x.type === "month").value, dd = +p.find(x => x.type === "day").value;
+        if (m === "1" && dd === 1 && !out[0]) out[0] = d; if (m === "5" && dd === 5) out[1] = d; if (m === "8" && dd === 15) out[2] = d;
+      }
+      return out;
+    } catch (e) { return [null, null, null]; }
+  }
+  const FEST_NAME = { cny: "春節", qingming: "清明節", mother: "母親節", duanwu: "端午節", teacher: "教師節", midautumn: "中秋節", national: "國慶日", xmas: "行憲紀念日・聖誕節" };
+  const wkday = d => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd)).getUTCDay() || 7; };
+  const monOf = d => addDays(d, 1 - wkday(d)), sunOf = d => addDays(d, 7 - wkday(d));
+  function festivalOn(d) {
+    try { const q = new URLSearchParams(location.search).get("fest"); if (q && FEST_NAME[q]) return { key: q, name: FEST_NAME[q] }; } catch (e) {}
+    const y = +d.slice(0, 4), [cny, dw, ma] = lunarDays(y);
+    const second = (m) => { let x = `${y}-${m}-01`; while (wkday(x) !== 7) x = addDays(x, 1); return addDays(x, 7); };   // 5 月第二個星期日
+    const qm = `${y}-04-0${y % 4 <= 1 ? 4 : 5}`;   // 清明：這幾十年是 4/4 或 4/5
+    const list = [
+      cny && ["cny", monOf(addDays(cny, -1)), sunOf(addDays(cny, 2))],   // 除夕到初三所在的週
+      ["qingming", monOf(qm), sunOf(qm)],
+      ["mother", monOf(second("05")), second("05")],
+      dw && ["duanwu", monOf(dw), sunOf(dw)],
+      ["teacher", monOf(`${y}-09-28`), sunOf(`${y}-09-28`)],
+      ma && ["midautumn", monOf(ma), sunOf(ma)],
+      ["national", monOf(`${y}-10-10`), sunOf(`${y}-10-10`)],
+      ["xmas", monOf(`${y}-12-25`), sunOf(`${y}-12-25`)],
+    ].filter(Boolean);
+    // 隔年春節可能在今年 1 月底前一週開始
+    const hit = list.find(([, a, b]) => d >= a && d <= b);
+    return hit ? { key: hit[0], name: FEST_NAME[hit[0]] } : null;
+  }
+
+  // 節慶造型（都畫得比平常茂密）
+  function festSVG(key, r, wx, night) {
+    let sky = "", deco = "", plant = "", ground = "";
+    const leaf = (x, y, ang, sc, col) => `<path d="M0 0C8 -9 24 -10 34 0C24 9 8 9 0 0z" fill="${col}" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(ang)}) scale(${f1(sc)})"/>`;
+    const star = (x, y, z, col) => `<path d="M${f1(x)} ${f1(y - z)}L${f1(x + z * .3)} ${f1(y - z * .3)}L${f1(x + z)} ${f1(y)}L${f1(x + z * .3)} ${f1(y + z * .3)}L${f1(x)} ${f1(y + z)}L${f1(x - z * .3)} ${f1(y + z * .3)}L${f1(x - z)} ${f1(y)}L${f1(x - z * .3)} ${f1(y - z * .3)}z" fill="${col}"/>`;
+    const quad = (a, q, b, t) => [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * q[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * q[1] + t * t * b[1]];
+
+    // 梅樹（春節＝紅梅掛紅包；國慶＝白梅配煙火）
+    if (key === "cny" || key === "national") {
+      const S = key === "cny" ? { petal: "#e2414f", petal2: "#f0697a", core: "#f6cf5f", n: 5, w: 11, l: 13 } : { petal: "#ffffff", petal2: "#fbe0e8", core: "#d9587a", n: 5, w: 11, l: 13 };
+      const B = [[[129, 132], [104, 124], [74, 104]], [[132, 116], [160, 108], [190, 92]], [[128, 98], [108, 84], [86, 62]], [[131, 88], [152, 72], [172, 50]], [[129, 74], [118, 54], [110, 30]], [[130, 70], [140, 50], [146, 26]], [[130, 140], [150, 134], [168, 126]]];
+      plant += `<path d="M130 166C122 138 140 112 128 92S134 70 130 60" stroke="#6b4a3a" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+      B.forEach(([a, q, b]) => { plant += `<path d="M${a[0]} ${a[1]}Q${q[0]} ${q[1]} ${b[0]} ${b[1]}" stroke="#6b4a3a" stroke-width="3" fill="none" stroke-linecap="round"/>`; });
+      const tips = [];
+      B.forEach(([a, q, b], i) => {
+        [.4, .7, 1].forEach(t => { const [x, y] = quad(a, q, b, t); plant += flowerSVG(x + (r() - .5) * 6, y - 2 + (r() - .5) * 6, S, .7 + r() * .35, 1); });
+        tips.push(b);
+        for (let k = 0; k < 2; k++) { const [x, y] = quad(a, q, b, .25 + r() * .7); plant += `<circle cx="${f1(x + (r() - .5) * 12)}" cy="${f1(y - 4 - r() * 6)}" r="2.6" fill="${S.petal}"/>`; }
+      });
+      for (let k = 0; k < 6; k++) plant += flowerSVG(100 + r() * 60, 40 + r() * 80, S, .55 + r() * .3, 1);
+      if (key === "cny") {
+        // 紅包掛在枝頭
+        [tips[0], tips[1], tips[3], tips[6]].forEach(([x, y], i) => {
+          const dx = x + (i % 2 ? 4 : -4), top = y + 4;
+          plant += `<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(dx)}" y2="${f1(top + 6)}" stroke="#c9a23a" stroke-width="1"/><g transform="translate(${f1(dx - 6)} ${f1(top + 6)}) rotate(${i % 2 ? 6 : -6})"><rect width="12" height="16" rx="1.5" fill="#d8333f"/><path d="M0 4l6 3l6 -3" stroke="#a8232e" stroke-width="1" fill="none"/><circle cx="6" cy="9.5" r="3.2" fill="#f2c94c"/><text x="6" y="11.3" font-size="4.6" text-anchor="middle" fill="#b0262f" font-weight="700">福</text></g>`;
+        });
+        // 兩盞燈籠
+        [[34, 8], [226, 8]].forEach(([x, y]) => {
+          sky += `<g><line x1="${x}" y1="0" x2="${x}" y2="${y + 4}" stroke="#a8232e" stroke-width="1.2"/><rect x="${x - 6}" y="${y + 3}" width="12" height="4" rx="1" fill="#e2b33c"/><ellipse cx="${x}" cy="${y + 17}" rx="14" ry="12" fill="#d8333f"/><path d="M${x - 6} ${y + 6}q-4 11 0 22M${x + 6} ${y + 6}q4 11 0 22M${x} ${y + 5}v24" stroke="#b0262f" stroke-width="1" fill="none"/><rect x="${x - 6}" y="${y + 27}" width="12" height="4" rx="1" fill="#e2b33c"/><path d="M${x - 3} ${y + 31}v9M${x} ${y + 31}v11M${x + 3} ${y + 31}v9" stroke="#e2b33c" stroke-width="1.2"/><text x="${x}" y="${y + 21}" font-size="10" text-anchor="middle" fill="#f6d36b" font-weight="700">春</text></g>`;
+        });
+        for (let k = 0; k < 4; k++) ground += `<ellipse cx="${f1(76 + k * 34 + r() * 8)}" cy="${f1(208 + r() * 3)}" rx="4.5" ry="2.4" fill="#e9b93f" stroke="#c9952a" stroke-width=".6"/>`;
+      } else {
+        // 國慶煙火
+        [[46, 38, "#f2c94c"], [212, 30, "#ef6f7d"], [196, 96, "#7cc4e8"], [56, 104, "#f29a4c"]].forEach(([x, y, c], i) => {
+          const n = 12, R = 14 + (i % 2) * 4;
+          for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n; sky += `<line x1="${f1(x + Math.cos(a) * 4)}" y1="${f1(y + Math.sin(a) * 4)}" x2="${f1(x + Math.cos(a) * R)}" y2="${f1(y + Math.sin(a) * R)}" stroke="${c}" stroke-width="1.6" stroke-linecap="round" opacity=".85"/><circle cx="${f1(x + Math.cos(a) * (R + 3))}" cy="${f1(y + Math.sin(a) * (R + 3))}" r="1.3" fill="${c}"/>`; }
+        });
+      }
+    }
+
+    // 清明：一盆菊花
+    if (key === "qingming") {
+      for (let k = 0; k < 30; k++) { const a = r() * Math.PI, x = 130 + Math.cos(a) * (20 + r() * 40), y = 132 - Math.sin(a) * (18 + r() * 42);
+        plant += leaf(x, y, r() * 360, .55 + r() * .3, ["#3f7d4e", "#4f8f5c", "#5c9a63"][k % 3]); }
+      const mum = (x, y, s, c1, c2, cc) => { let g = ""; for (let k = 0; k < 18; k++) g += `<ellipse cx="0" cy="-8" rx="2.2" ry="8" fill="${c1}" transform="rotate(${k * 20})"/>`;
+        for (let k = 0; k < 12; k++) g += `<ellipse cx="0" cy="-5" rx="1.9" ry="5.5" fill="${c2}" transform="rotate(${k * 30 + 15})"/>`;
+        return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${f1(s)})">${g}<circle r="3.2" fill="${cc}"/></g>`; };
+      const pos = [[130, 58], [104, 70], [156, 70], [86, 94], [174, 94], [116, 90], [146, 92], [100, 118], [160, 118], [130, 112], [72, 124], [188, 124]];
+      pos.forEach(([x, y], i) => { plant = `<path d="M130 164Q${f1((130 + x) / 2)} 150 ${x} ${y}" stroke="#4f8f5c" stroke-width="2" fill="none"/>` + plant;
+        plant += i % 3 === 1 ? mum(x, y, .95 + r() * .2, "#fbfbf7", "#eef1ea", "#e8c547") : mum(x, y, .95 + r() * .2, "#f2c230", "#f7d96a", "#d99a1e"); });
+      if (wx !== "rain") sky += `<g stroke="#b8cfd8" stroke-width="1.2" stroke-linecap="round" opacity=".6">` + [0, 1, 2, 3, 4, 5].map(k => `<line x1="${f1(24 + k * 40 + r() * 10)}" y1="${f1(20 + r() * 30)}" x2="${f1(22 + k * 40 + r() * 10)}" y2="${f1(28 + r() * 30)}"/>`).join("") + `</g>`;
+    }
+
+    // 母親節、教師節：康乃馨
+    if (key === "mother" || key === "teacher") {
+      const pal = key === "mother" ? [["#f06b8b", "#f9a3b8"], ["#e0435e", "#f27d92"], ["#f79bb3", "#fcd0dc"]] : [["#d83a4e", "#ef6f7d"], ["#fdf7f2", "#f6c9d2"], ["#e0435e", "#f59aa8"]];
+      const carn = (x, y, s, [c1, c2]) => { const ring = (R1, R2, n, rot) => { let d = ""; for (let k = 0; k <= n * 2; k++) { const a = (k / (n * 2)) * Math.PI * 2 + rot, R = k % 2 ? R2 : R1; d += (k ? "L" : "M") + f1(Math.cos(a) * R) + " " + f1(Math.sin(a) * R * .8); } return d + "z"; };
+        return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${f1(s)})"><path d="M-4 6l8 0l-2 7h-4z" fill="#6f9c78"/><path d="${ring(11, 8, 12, 0)}" fill="${c1}"/><path d="${ring(8, 5.6, 10, .3)}" fill="${c2}"/><path d="${ring(5, 3.4, 8, .1)}" fill="${c1}"/></g>`; };
+      const pos = [[130, 46], [104, 60], [156, 58], [84, 84], [178, 82], [118, 80], [144, 80], [96, 110], [166, 108], [130, 104], [72, 120], [190, 118]];
+      pos.forEach(([x, y]) => { plant += `<path d="M${f1(124 + r() * 12)} 164Q${f1((130 + x) / 2 + (r() - .5) * 10)} 136 ${x} ${y + 8}" stroke="#7aa58a" stroke-width="1.8" fill="none"/>`; });
+      for (let k = 0; k < 16; k++) { const x = 92 + r() * 76, y = 100 + r() * 56; plant += `<path d="M${f1(x)} ${f1(y)}q${f1((r() - .5) * 20)} -12 ${f1((r() - .5) * 30)} -20" stroke="#8db59a" stroke-width="2.2" fill="none" stroke-linecap="round"/>`; }
+      pos.forEach(([x, y], i) => { plant += carn(x, y, .95 + r() * .25, pal[i % 3]); });
+      plant += `<path d="M114 146q16 8 32 0" stroke="${key === "mother" ? "#f06b8b" : "#e2b33c"}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M130 150l-9 9M130 150l9 9" stroke="${key === "mother" ? "#f06b8b" : "#e2b33c"}" stroke-width="3" stroke-linecap="round"/>`;
+      if (key === "mother") [[42, 50, 1], [214, 44, .8], [200, 100, .7], [56, 110, .6]].forEach(([x, y, s]) => { deco += `<path d="M0 3C-6 -3 -1 -9 0 -4C1 -9 6 -3 0 3z" fill="#f28aa3" transform="translate(${x} ${y}) scale(${s * 2})" opacity=".85"/>`; });
+      else { ground += `<g transform="translate(188 200)"><path d="M-16 4l16 -4l16 4v6l-16 -4l-16 4z" fill="#f6f1e4" stroke="#c9b48a" stroke-width=".8"/><path d="M0 0v6" stroke="#c9b48a" stroke-width=".8"/><path d="M-12 4l9 -2M-12 6.5l9 -2M3 2l9 2M3 4.5l9 2" stroke="#b9c3c0" stroke-width=".6"/></g><g transform="translate(70 204)"><circle r="6" fill="#d8333f"/><path d="M0 -6q1 -4 4 -5" stroke="#6b4a3a" stroke-width="1.2" fill="none"/><path d="M1 -7q4 -3 6 0q-3 2 -6 0z" fill="#6aa86a"/></g>`;
+        for (let k = 0; k < 4; k++) deco += star(40 + r() * 180, 24 + r() * 70, 3 + r() * 2, "#f6cf5f"); }
+    }
+
+    // 端午：菖蒲＋艾草綁紅繩，掛肉粽
+    if (key === "duanwu") {
+      const blade = (x0, tx, ty, w, col) => `<path d="M${x0 - w} 164Q${f1((x0 + tx) / 2 - w)} ${f1((164 + ty) / 2)} ${tx} ${ty}Q${f1((x0 + tx) / 2 + w)} ${f1((164 + ty) / 2)} ${x0 + w} 164z" fill="${col}"/>`;
+      [[96, 30], [112, 18], [126, 10], [138, 12], [152, 20], [168, 32], [84, 50], [180, 52], [120, 26], [144, 28]].forEach(([tx, ty], i) => { plant += blade(124 + i % 4 * 4, tx, ty, 3.2, ["#3f8a55", "#4f9c62", "#5fae6a"][i % 3]); });
+      const mugwort = (x0, tx, ty) => { let g = `<path d="M${x0} 164Q${f1((x0 + tx) / 2)} 120 ${tx} ${ty}" stroke="#7c9a7a" stroke-width="2" fill="none"/>`;
+        for (let t = .25; t < 1; t += .12) { const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * ((x0 + tx) / 2) + t * t * tx, y = (1 - t) * (1 - t) * 164 + 2 * (1 - t) * t * 120 + t * t * ty;
+          [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) g += `<ellipse cx="${f1(x + s * (5 + k * 4))}" cy="${f1(y - k * 2)}" rx="3.4" ry="1.8" fill="${k % 2 ? "#a7bfa5" : "#93ae92"}" transform="rotate(${s * -25} ${f1(x + s * (5 + k * 4))} ${f1(y - k * 2)})"/>`; }); }
+        return g; };
+      plant += mugwort(118, 78, 60) + mugwort(142, 186, 64) + mugwort(130, 104, 40) + mugwort(132, 160, 44);
+      plant += `<rect x="112" y="134" width="36" height="7" rx="3" fill="#d8333f"/><path d="M130 141l-8 12M130 141l8 12" stroke="#d8333f" stroke-width="2.4" stroke-linecap="round"/>`;
+      const zong = (x, y, s) => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})"><path d="M0 -10L11 8H-11z" fill="#6fa05a" stroke="#4f7d43" stroke-width="1" stroke-linejoin="round"/><path d="M-5 -2L5 8M0 -10L0 8" stroke="#4f7d43" stroke-width=".8"/><path d="M-8 3H8" stroke="#b07a46" stroke-width="1.6"/></g>`;
+      [[78, 60, 90], [186, 64, 92], [104, 40, 70]].forEach(([x, y, y2]) => { plant += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y2 - 10}" stroke="#b07a46" stroke-width="1"/>` + zong(x, y2, .9); });
+      ground += zong(70, 204, .8) + zong(192, 205, .7);
+    }
+
+    // 中秋：桂花、滿月、嫦娥、玉兔
+    if (key === "midautumn") {
+      sky += `<circle cx="206" cy="42" r="32" fill="#f8e08e" opacity=".25"/><circle cx="206" cy="42" r="24" fill="#f8e08e"/><circle cx="198" cy="36" r="4" fill="#efd27a"/><circle cx="214" cy="48" r="5" fill="#efd27a"/><circle cx="210" cy="32" r="2.4" fill="#efd27a"/>`;
+      // 嫦娥飛向月亮
+      sky += `<g transform="translate(160 40) rotate(-18)"><path d="M-30 14q14 -4 26 -14" stroke="#f2a7bd" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-34 22q18 -2 30 -16" stroke="#9fcbe4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-2 -4q6 8 2 18q-10 2 -18 -2q8 -6 16 -16z" fill="#f6d6e0"/><circle cx="0" cy="-8" r="4" fill="#f7e3d3"/><path d="M-4 -10q4 -6 8 0q-2 -3 -8 0z" fill="#3d2b25"/><circle cx="2" cy="-13" r="2.2" fill="#3d2b25"/></g>`;
+      plant += `<path d="M130 166V128M130 140L112 122M130 136L150 118" stroke="#6b4a3a" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+      for (let k = 0; k < 46; k++) { const a = r() * Math.PI * 2, R = r(), x = 130 + Math.cos(a) * 54 * R, y = 92 + Math.sin(a) * 42 * R;
+        plant += leaf(x, y, r() * 360, .5 + r() * .25, ["#2f6b44", "#3f7d4e", "#4a8c5a"][k % 3]); }
+      for (let k = 0; k < 34; k++) { const a = r() * Math.PI * 2, R = Math.sqrt(r()), x = 130 + Math.cos(a) * 50 * R, y = 92 + Math.sin(a) * 38 * R;
+        plant += `<g transform="translate(${f1(x)} ${f1(y)})">` + [0, 90, 180, 270].map(t => `<circle cx="0" cy="-1.6" r="1.4" fill="${k % 2 ? "#f5b041" : "#f7c86a"}" transform="rotate(${t})"/>`).join("") + `</g>`; }
+      for (let k = 0; k < 6; k++) deco += `<circle cx="${f1(40 + r() * 180)}" cy="${f1(60 + r() * 90)}" r="1.3" fill="#f5b041" opacity=".8"/>`;
+      ground += `<g transform="translate(62 200)"><ellipse cx="0" cy="2" rx="9" ry="7" fill="#fbfbf7" stroke="#d9dfdc" stroke-width=".8"/><circle cx="6" cy="-6" r="5.5" fill="#fbfbf7" stroke="#d9dfdc" stroke-width=".8"/><ellipse cx="4" cy="-16" rx="1.8" ry="6" fill="#fbfbf7" stroke="#d9dfdc" stroke-width=".8"/><ellipse cx="8.5" cy="-15" rx="1.8" ry="6" fill="#fbfbf7" stroke="#d9dfdc" stroke-width=".8" transform="rotate(14 8.5 -15)"/><circle cx="8" cy="-7" r=".9" fill="#d9587a"/></g>`;
+      ground += `<g transform="translate(196 204)"><ellipse rx="10" ry="5" fill="#c98a45"/><ellipse cy="-2" rx="10" ry="5" fill="#e0a85e"/><ellipse cy="-2" rx="5.5" ry="2.6" fill="none" stroke="#c98a45" stroke-width="1"/></g>`;
+    }
+
+    // 行憲紀念日（聖誕節）：聖誕樹
+    if (key === "xmas") {
+      plant += `<rect x="124" y="140" width="12" height="26" fill="#7a5a44"/>`;
+      [[148, 70, "#2f7445"], [122, 56, "#3f8a55"], [96, 44, "#4f9c62"], [72, 32, "#5fae6a"]].forEach(([y, w, c], i) => { plant += `<path d="M130 ${y - 44}L${130 + w} ${y}Q130 ${y + 6} ${130 - w} ${y}z" fill="${c}"/>`; });
+      plant += `<path d="M80 136Q130 150 182 132M92 110Q130 124 168 106M104 86Q130 96 156 82M114 62Q130 70 146 58" stroke="#f2c94c" stroke-width="1.4" fill="none" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+      const cols = ["#d8333f", "#f2c94c", "#5aa0d8", "#f0f0f0"];
+      for (let k = 0; k < 18; k++) { const y = 40 + r() * 104, w = 10 + (y - 28) * .5, x = 130 + (r() - .5) * 2 * w * .85; plant += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(2.6 + r())}" fill="${cols[k % 4]}"/>`; }
+      plant += star(130, 22, 9, "#f6cf5f");
+      for (let k = 0; k < 12; k++) deco += `<circle cx="${f1(14 + r() * 232)}" cy="${f1(8 + r() * 150)}" r="${f1(1.2 + r() * 1.4)}" fill="#ffffff" stroke="#d9e2de" stroke-width=".5"/>`;
+      ground += `<g transform="translate(196 196)"><rect x="-10" y="0" width="20" height="16" rx="2" fill="#d8333f"/><rect x="-2" y="0" width="4" height="16" fill="#f2c94c"/><path d="M0 0q-8 -8 -8 0zM0 0q8 -8 8 0z" fill="#f2c94c"/></g><g transform="translate(66 200)"><rect x="-8" y="0" width="16" height="12" rx="2" fill="#4f9c62"/><rect x="-1.5" y="0" width="3" height="12" fill="#fdf7f2"/></g>`;
+    }
+    return { sky, deco, plant, ground };
+  }
+  const FEST_LINES = {
+    cny: ["新年快樂！恭喜發財，紅包拿來～", "我身上掛滿紅包，祝你今年荷包滿滿", "過年好好休息，多陪陪家人", "新的一年，平安健康最重要", "年菜好好吃，記得也起來走走路喔", "快過年了，大掃除做完了嗎？",
+      "「有沒有對象？」「薪水多少？」親戚問候三連發，準備好你的標準答案了嗎？", "每逢佳節胖三斤，年菜好吃，但褲頭要留點空間", "收到紅包先別急著拆，等長輩轉身再說",
+      "初二回娘家、初五開工，這幾天的行程你排好了嗎？", "傳說年獸怕紅色，我全身掛滿紅包，應該很安全", "年假一眨眼就結束，開工那天記得調好鬧鐘"],
+    qingming: ["清明時節雨紛紛，返鄉掃墓路上慢慢騎", "我開了一盆菊花，陪你一起想念重要的人", "思念是很溫柔的事，今天也對自己溫柔一點", "連假記得留點時間給家人，也給自己",
+      "清明前後吃潤餅，你家是包花生粉加糖粉的嗎？", "草仔粿、潤餅捲，清明的味道就是家的味道", "清明連假出門記得帶雨衣", "掃墓也是家族聚會，好久不見的親戚，記得打聲招呼", "返鄉車潮多，塞車的話，就當作跟家人多聊一下"],
+    mother: ["母親節快樂！記得打通電話給媽媽", "我開滿了康乃馨，送給每一位辛苦的媽媽", "照顧別人的你，也值得被好好照顧", "今天下班，買束花回家吧",
+      "媽媽最常說的話：「你穿這樣不會冷嗎？」", "打電話給媽媽，她一定先問：「吃飽沒？」", "母親節餐廳一位難求，在家煮一餐也很有心意", "送花太老套？媽媽嘴上這樣說，收到還是會偷笑", "今天就算只傳一句「媽，辛苦了」，她也會開心很久"],
+    duanwu: ["端午節快樂！你喜歡南部粽還是北部粽？", "我插了艾草跟菖蒲，幫你避邪保平安", "粽子很好吃，但別一次吃太多喔", "天氣愈來愈熱了，記得多喝水",
+      "「南煮北蒸」四個字就分得出南部粽跟北部粽，你站哪一邊？", "北部粽米粒分明，被網友戲稱「3D 油飯」，北部粽派不服來辯！", "分不出南北粽？外層糯米混著花生的，就是南部粽",
+      "立蛋小撇步：關鍵其實是摩擦力和支點，桌上撒一點鹽，蛋比較容易站起來", "菖蒲的葉子長得像劍，所以被當成避邪植物，我今天就是避邪擔當", "午時水要在端午當天中午 11 點到 1 點接，你家有接嗎？"],
+    teacher: ["教師節快樂！謝謝一路上教過我們的老師", "你也常常在教個案、帶同事，你也是老師喔", "送你一朵康乃馨，謝謝你的用心", "想起哪位老師了嗎？傳個訊息謝謝他吧",
+      "祭孔大典結束後，大家會搶拔「智慧毛」，祈求考試順利", "嘉義新港的文昌國小曾經做了一頭道具牛，身上插滿文昌筆，讓學生排隊拔「智慧筆」",
+      "有些孔廟還能穿過「聰（蔥）門」、領智慧糕，聰明要從吃開始", "教師節這幾年恢復放假了，謝謝孔子讓我們多放一天", "學生時代最怕老師說：「這個會考喔」"],
+    midautumn: ["中秋節快樂！今晚記得抬頭看月亮", "嫦娥飛上月亮了，玉兔留在我旁邊陪你", "桂花好香～你聞到了嗎？", "烤肉的時候小心別燙到", "月餅熱量很高，一人一塊剛剛好", "月圓人團圓，祝你和家人平平安安",
+      "中秋烤肉是台灣才有的特色，其他地方過中秋可不烤肉", "「一家烤肉萬家香」這句廣告詞，最早出自 1986 年的醬油廣告", "中秋烤肉會變成全民運動，是因為 1989 年一支烤肉醬廣告",
+      "其實 1960 年代末就有人中秋烤肉了，廣告只是推了一把", "柚子吃完，柚子帽記得戴一下，拍照留念", "烤肉完隔天上班，身上的烤肉味請多擔待"],
+    national: ["國慶日快樂！我開滿梅花了", "連假要出去玩嗎？路上小心", "晚上有煙火可以看喔", "梅花愈冷愈開花，你也一樣堅強",
+      "國慶日又叫雙十節，因為是十月十日", "國慶連假出遊人潮多，景點記得早點出門"],
+    xmas: ["聖誕快樂！我變成聖誕樹了～", "今天是行憲紀念日，也是聖誕節", "交換禮物抽到什麼了嗎？", "年底了，這一年辛苦你了", "許個願吧，聖誕老人會聽到的",
+      "2001 年實施週休二日後，行憲紀念日就只紀念不放假，直到 2025 年才恢復，聖誕節終於可以放假了",
+      "交換禮物又抽到保溫杯，這是第三個了", "店裡又在放〈All I Want for Christmas Is You〉，你中毒了嗎？", "年底了，尾牙抽獎祝你抽中大獎"],
+  };
+  // 試算表「精靈台詞」加的台詞（boot.extraLines：{ cny: [...], ..., normal: [...] }）
+  const extraLines = key => (boot && boot.extraLines && boot.extraLines[key]) || [];
+
+
   function drawPlant(st, dateStr, hour, wx, mood, compact) {
     const key = seasonFor(dateStr), S = SEASONS[key], r = rng(dateStr + key);
     const night = hour >= 18 || hour < 6;
@@ -769,10 +951,13 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const P = t => [(1 - t) * (1 - t) * bx + 2 * (1 - t) * t * cx + t * t * tx, (1 - t) * (1 - t) * by + 2 * (1 - t) * t * cy + t * t * ty];
     let sky = "", deco = "", plant = "", ground = "";
 
-    // 天空
+    // 天空（春節燈籠、中秋滿月、國慶煙火自己有天空，就不畫一般的日月）
+    const festSky = !compact && (festivalOn(dateStr) || {}).key;
+    const ownSky = festSky === "cny" || festSky === "midautumn" || festSky === "national";
     if (wx === "rain") {
       sky += `<g fill="#cfd9d5"><circle cx="196" cy="34" r="13"/><circle cx="212" cy="28" r="16"/><circle cx="230" cy="36" r="11"/><rect x="186" y="34" width="54" height="13" rx="6"/></g>`;
       sky += `<g class="rain" stroke="#8fb9d6" stroke-width="2" stroke-linecap="round">` + [0,1,2,3,4,5,6,7].map(k => `<line x1="${f1(30 + k * 28 + r() * 10)}" y1="${f1(60 + r() * 40)}" x2="${f1(27 + k * 28 + r() * 10)}" y2="${f1(70 + r() * 40)}"/>`).join("") + `</g>`;
+    } else if (ownSky) {
     } else if (night) {
       sky += `<path d="M214 30a13 13 0 1 0 10 21a10 10 0 1 1 -10 -21z" fill="#f3e3a0" opacity=".9"/>`;
       for (let k = 0; k < 4; k++) sky += `<circle cx="${f1(30 + r() * 170)}" cy="${f1(14 + r() * 40)}" r="${f1(1 + r())}" fill="#f3e3a0" opacity=".7"/>`;
@@ -786,8 +971,12 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     if (wx === "windy") sky += `<g class="wind" stroke="#9fb7ad" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"><path d="M24 70h40q8 0 8 -7"/><path d="M190 110h44q7 0 7 6"/><path d="M36 120h30"/></g>`;
     if (wx === "cold") for (let k = 0; k < 8; k++) deco += `<circle cx="${f1(20 + r() * 220)}" cy="${f1(10 + r() * 140)}" r="${f1(1.4 + r() * 1.4)}" fill="#ffffff" opacity=".9" stroke="#cfd8d4" stroke-width=".5"/>`;
 
-    // 植物
-    if (st === 0) {
+    // 植物（節慶當週換成限定造型）
+    const fest = compact ? null : festivalOn(dateStr);
+    if (fest) {
+      const F = festSVG(fest.key, rng(dateStr + fest.key), wx, night);
+      sky += F.sky; deco += F.deco; plant += F.plant; ground += F.ground;
+    } else if (st === 0) {
       plant += `<ellipse cx="${bx}" cy="${by - 3}" rx="6" ry="4.5" fill="#a8774f"/><path d="M${bx - 2} ${by - 6}q2 -3 4 0" stroke="#7fbf6a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
     } else {
       plant += `<path d="M${bx} ${by} Q${f1(cx)} ${f1(cy)} ${f1(tx)} ${f1(ty)}" stroke="#5f9a5a" stroke-width="${st > 5 ? 3.4 : 2.6}" fill="none" stroke-linecap="round"/>`;
@@ -866,8 +1055,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         plant += back + stems + leaves + tops;
       }
     }
-    if (key === "spring" && wx !== "rain" && r() < .7) { const x = 40 + r() * 60, y = 40 + r() * 50; deco += `<g transform="translate(${f1(x)} ${f1(y)})"><ellipse cx="-4" cy="0" rx="5" ry="3.5" fill="#f3b6c8" transform="rotate(-25)"/><ellipse cx="4" cy="0" rx="5" ry="3.5" fill="#f7cfa0" transform="rotate(25)"/><line x1="0" y1="-3" x2="0" y2="4" stroke="#6a5a52" stroke-width="1.2"/></g>`; }
-    if (key === "autumn" || wx === "windy") { for (let k = 0; k < 2; k++) ground += `<path d="M0 0C4 -4 10 -4 13 0C10 4 4 4 0 0z" fill="${["#d99a3e","#c9772f"][k]}" transform="translate(${f1(66 + r() * 25 + k * 104)} ${f1(207 + r() * 3)}) rotate(${f1(r() * 60 - 30)})"/>`;
+    if (!fest && key === "spring" && wx !== "rain" && r() < .7) { const x = 40 + r() * 60, y = 40 + r() * 50; deco += `<g transform="translate(${f1(x)} ${f1(y)})"><ellipse cx="-4" cy="0" rx="5" ry="3.5" fill="#f3b6c8" transform="rotate(-25)"/><ellipse cx="4" cy="0" rx="5" ry="3.5" fill="#f7cfa0" transform="rotate(25)"/><line x1="0" y1="-3" x2="0" y2="4" stroke="#6a5a52" stroke-width="1.2"/></g>`; }
+    if (!fest && (key === "autumn" || wx === "windy")) { for (let k = 0; k < 2; k++) ground += `<path d="M0 0C4 -4 10 -4 13 0C10 4 4 4 0 0z" fill="${["#d99a3e","#c9772f"][k]}" transform="translate(${f1(66 + r() * 25 + k * 104)} ${f1(207 + r() * 3)}) rotate(${f1(r() * 60 - 30)})"/>`;
       deco += `<path d="M0 0C4 -4 10 -4 13 0C10 4 4 4 0 0z" fill="#d99a3e" transform="translate(${f1(48 + r() * 40)} ${f1(70 + r() * 40)}) rotate(${f1(r() * 90)})" opacity=".85"/>`; }
 
     // 精靈的臉（畫在花盆上）
@@ -903,6 +1092,15 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   function lines(ctx) {
     const { key, wx, hour, punchedIn, punchedOut, days, name, frac, onBreak, hasPast } = ctx;
     const L = [];
+    const fest = festivalOn(todayStr());
+    if (fest) {   // 節慶當週：多半說應景的話
+      const F = FEST_LINES[fest.key].concat(extraLines(fest.key));
+      L.push(...F, ...F);
+      if (punchedOut) L.push(`今天辛苦了，${name}！回家路上慢慢騎`);
+      else if (punchedIn) L.push("打卡成功！今天也一起加油");
+      if (weather) L.push(`${weather.site}現在 ${weather.temp}°C，今天 ${weather.tmin}–${weather.tmax}°C` + (weather.pop >= 50 ? `，降雨機率 ${weather.pop}%，記得帶傘` : ""));
+      return L;
+    }
     if (onBreak) return ["年假快樂！今年的我已經長大了，謝謝你這一年的照顧", "好好休息、好好過年，年後我們再種一顆新的種子", "這一年辛苦了，新年快樂！"];
     if (frac < .05) L.push("新的一年開始了，我是剛種下的種子，請多多照顧", "每天上班我都會長一點點，我們一起慢慢來");
     if (frac >= .95) L.push("我快長成了！這一年就要結束，謝謝你一路陪著我");
@@ -930,7 +1128,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       autumn: ["忙碌的季節，你一直都很穩，謝謝你", "秋天是收穫的季節，你這陣子的努力都在累積", "你今天也把事情處理得很好，給你按個讚", "忙裡偷閒喝杯茶吧，你值得休息一下"],
       winter: ["年底要結算了，很忙對吧？再撐一下下就放年假了", "這一年你真的很努力，我都看在眼裡", "快過年了，再加油一下，假期就在前面", "一年快結束了，謝謝你一路陪我長大"],
     };
-    L.push(...SZ[key]);
+    L.push(...SZ[key], ...extraLines("normal"));
     // 年假倒數
     if (key === "winter" && boot.plant && boot.plant.next) { const n = daysUntil(boot.plant.next); if (n > 0 && n <= 45) L.push(`再 ${n} 天就放年假了！加油撐住，我們一起過年`); }
     // 特休提醒（年度快結束時）
@@ -958,16 +1156,17 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const g = $("garden");
     g.className = "garden w-" + c.wx;
     $("plant").innerHTML = drawPlant(st, date, +p.hour, c.wx, mood);
-    $("plant").setAttribute("aria-label", `${pl.label || ""}的小盆栽精靈，${STAGE_WORD[st]}，${WEATHER_WORD[c.wx]}。點我說話`);
+    const fest = festivalOn(date);
+    $("plant").setAttribute("aria-label", `${pl.label || ""}的小盆栽精靈，${fest ? fest.name + "限定造型" : STAGE_WORD[st]}，${WEATHER_WORD[c.wx]}。點我說話`);
     // 前幾年長好的盆栽
     const past = (pl.past || []).slice(0, 3).reverse();
     $("past").innerHTML = past.map((x, k) => `<button class="oldpot" data-k="${k}" aria-label="${x.label}的盆栽，那一年打卡 ${x.days} 天">${drawPlant(8, x.end, 12, "mild", "happy", true)}<span>${x.label}</span></button>`).join("");
     $("past").parentElement.classList.toggle("has-past", past.length > 0);
     $("past").querySelectorAll(".oldpot").forEach(b => b.onclick = () => { const x = past[+b.dataset.k];
       say(pick([`這是 ${x.label}的我，那一年你打卡了 ${x.days} 天，謝謝你`, `${x.label}我們一起走過 ${x.days} 天，今年的小芽也拜託你了`, `我是 ${x.label}的盆栽，現在換我在旁邊幫今年的小芽加油！`], ++talkIdx)); });
-    $("plant-cap").innerHTML = weather
+    $("plant-cap").innerHTML = (fest ? `<span class="festtag">${esc(fest.name)}限定</span>` : "") + (weather
       ? `${esc(weather.site)}　<b>${weather.temp}°C</b>（${weather.tmin}–${weather.tmax}°C）・${WEATHER_WORD[c.wx]}` + (weather.pop >= 30 ? `・降雨 ${weather.pop}%` : "")
-      : "";
+      : "");
     if (grow) { g.classList.add("grow"); setTimeout(() => g.classList.remove("grow"), 1200); }
   }
   let lastLine = "";
@@ -981,7 +1180,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     renderGarden(false);
     await Promise.race([loadWeather(), new Promise(res => setTimeout(res, 3000))]);
     renderGarden(false);
-    lastLine = pick(lines(ctxNow()), talkIdx);
+    const fz = festivalOn(todayStr());
+    lastLine = fz ? pick(FEST_LINES[fz.key].concat(extraLines(fz.key)), talkIdx) : pick(lines(ctxNow()), talkIdx);
     say(lastLine);
   }
   function countToday() {
