@@ -71,7 +71,16 @@ textarea{min-height:80px;resize:vertical}
 /* 問候 */
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .hello small{display:block;color:var(--muted);font-size:.88rem}
-.me{display:flex;align-items:center;gap:8px}
+.splash{min-height:70vh;display:grid;place-content:center;justify-items:center;gap:14px;color:var(--muted);text-align:center}
+.splash .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--in-soft);border-top-color:var(--in);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.splash .spin{animation-duration:3s}}
+.me{display:flex;align-items:center;gap:8px;position:relative}
+button.avatar{border:0;cursor:pointer;font:inherit;padding:0}
+.memenu{position:absolute;right:0;top:46px;z-index:40;width:min(300px,calc(100vw - 32px));display:grid;gap:6px;padding:14px}
+.memenu .who{display:grid;gap:2px;padding:2px 4px 10px;border-bottom:1px solid var(--line)}
+.menuitem{border:0;background:none;font:inherit;text-align:left;padding:10px 6px;border-radius:12px;cursor:pointer;color:var(--ink)}
+.menuitem:hover{background:var(--surface-2)} .menuitem.danger{color:var(--bad)}
 .avatar{width:38px;height:38px;border-radius:50%;background:var(--in-soft);color:var(--in);display:grid;place-items:center;font-weight:700;font-size:.95rem}
 
 /* 時鐘卡 */
@@ -139,6 +148,11 @@ table.team td.sel .c{box-shadow:0 0 0 2px var(--in-2)}
 .subnav{position:sticky;top:8px;z-index:5;box-shadow:var(--shadow)}
 .subnav button{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:2px}
 .subnav .badge{margin-left:2px;min-width:16px;height:16px;font-size:.66rem}
+.rvtabs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rvtabs button{border:0;font:inherit;cursor:pointer;display:grid;gap:2px;justify-items:start;padding:12px 16px;border-radius:16px;background:var(--surface-2);color:var(--muted)}
+.rvtabs button b{font-family:var(--font-num);font-size:1.5rem;color:var(--ink)}
+.rvtabs button[aria-pressed="true"]{background:var(--in-soft);color:var(--in);box-shadow:0 0 0 2px var(--in-2)}
+.rvtabs button[aria-pressed="true"] b{color:var(--in)}
 .tag.ot{background:var(--line);color:var(--ink)}
 .btn.danger{background:var(--bad-soft);color:var(--bad)}
 .t{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600}
@@ -149,6 +163,20 @@ table.team td.sel .c{box-shadow:0 0 0 2px var(--in-2)}
 .stat span{font-size:.8rem;color:var(--muted)}
 .stat.alert b{color:var(--bad)}
 .bal{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{padding:5px 11px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-size:.84rem}
+.chips span b{font-family:var(--font-num);margin-left:3px}
+.chips span.alert{background:var(--bad-soft);color:var(--bad)}
+.mybal{grid-template-columns:repeat(2,1fr)}
+.mybal button.item{border:0;font:inherit;text-align:left;cursor:pointer;color:inherit}
+.mybal button.item[aria-pressed="true"]{box-shadow:0 0 0 2px var(--in-2),var(--shadow)}
+.recpanel{display:grid;gap:10px}
+.recpanel .rc{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.recpanel .rc:first-of-type{border-top:0}
+.recpanel .rc .d{font-weight:600;white-space:nowrap} .recpanel .rc .t,.recpanel .rc .h{white-space:nowrap}
+#me-menu .msg:empty{display:none} .recpanel .rc .t{font-family:var(--font-num);color:var(--muted);font-size:.86rem}
+.recpanel .rc .h{font-family:var(--font-num);font-weight:700;text-align:right}
+.recpanel .rc .n{grid-column:1/-1;font-size:.82rem;color:var(--muted)}
 .bal .item{background:var(--surface);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--shadow)}
 .bal .big{font-family:var(--font-num);font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
 .bal .big small{font-family:var(--font-body);font-size:.85rem;font-weight:400;color:var(--muted)}
@@ -306,6 +334,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
 
 <div class="wrap">
 
+  <div class="splash" id="splash" hidden><div class="spin"></div><p id="splash-msg">載入中…</p></div>
   <section id="v-login" class="login card" hidden>
     <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/></svg><div><h1>陽明打卡</h1><div class="small muted">登入一次，之後打開就能打卡</div></div></div>
     <div class="field"><label for="acc">帳號（員工編號）</label><input id="acc" autocomplete="username"></div>
@@ -317,7 +346,19 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   <div id="app" class="wrap" style="max-width:none;width:100%" hidden>
     <header class="top">
       <div class="hello"><small id="today">&nbsp;</small><h1 id="hello">你好</h1></div>
-      <div class="me"><button class="link small" id="btn-logout">登出</button><span class="avatar" id="avatar" aria-hidden="true"></span></div>
+      <div class="me"><button class="avatar" id="avatar" aria-label="個人選單" aria-haspopup="true" aria-expanded="false"></button>
+        <div class="memenu card" id="me-menu" hidden>
+          <div class="who"><b id="me-name"></b><span class="small muted" id="me-info"></span></div>
+          <button class="menuitem" id="me-pw-toggle">變更密碼</button>
+          <div class="view" id="me-pw" style="gap:10px" hidden>
+            <div class="field"><label for="pw-old">目前密碼</label><input id="pw-old" type="password" autocomplete="current-password"></div>
+            <div class="field"><label for="pw-new">新密碼（至少 6 字）</label><input id="pw-new" type="password" autocomplete="new-password"></div>
+            <button class="btn ghost" id="btn-pw">確定變更</button>
+            <div class="msg" id="pw-msg"></div>
+          </div>
+          <button class="menuitem danger" id="btn-logout">登出</button>
+        </div>
+      </div>
     </header>
 
     <!-- 打卡 -->
@@ -442,29 +483,29 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <div class="legend"><span style="--c:var(--in-soft)">準時</span><span style="--c:var(--bad-soft)">需確認</span><span style="--c:var(--warn-soft)">請假</span><span style="--c:var(--line)">休息／國定假日</span></div>
         <div class="card" id="my-detail" hidden></div>
       </div>
-      <div><h2>本月統計</h2></div>
-      <div class="stats" id="my-stats"></div>
-      <div><h2>本月加班</h2><div class="list" id="my-ot"></div></div>
-      <div><h2>假別餘額</h2><div class="bal" id="bal-mine"></div></div>
-      <div class="card">
-        <h2>變更密碼</h2>
-        <div class="grid2">
-          <div class="field"><label for="pw-old">目前密碼</label><input id="pw-old" type="password" autocomplete="current-password"></div>
-          <div class="field"><label for="pw-new">新密碼（至少 6 字）</label><input id="pw-new" type="password" autocomplete="new-password"></div>
-        </div>
-        <button class="btn ghost" id="btn-pw">變更密碼</button>
-        <div class="msg" id="pw-msg"></div>
+      <div class="view" style="gap:8px">
+        <div class="periodbar"><h2 style="margin:0">本月統計</h2><button class="link small" id="my-stats-more">看全部</button></div>
+        <div class="chips" id="my-chips"></div>
+        <div class="stats" id="my-stats" hidden></div>
+      </div>
+      <div class="view" style="gap:10px">
+        <div class="periodbar"><h2 style="margin:0">假別與加班</h2><select id="rec-year" aria-label="年份" style="width:auto;padding:6px 10px"></select></div>
+        <div class="bal mybal" id="bal-mine"></div>
+        <p class="small muted" style="margin:0">點卡片可以看每一筆紀錄，由近到遠排列。</p>
+        <div class="card recpanel" id="rec-panel" hidden></div>
       </div>
     </section>
 
     <!-- 管理 -->
     <section id="v-admin" class="view" hidden>
-      <div class="seg subnav" id="ad-tabs" role="tablist"><button data-p="review">待審核</button><button data-p="team">班表</button><button data-p="report">月報</button><button data-p="person">個人</button></div>
+      <div class="seg subnav" id="ad-tabs" role="tablist"><button data-p="review">審核</button><button data-p="team">班表</button><button data-p="report">月報</button><button data-p="person">個人</button></div>
       <div class="field" id="ad-month-wrap" style="max-width:220px"><label for="ad-month">月份</label><input type="month" id="ad-month"></div>
       <div data-pane="review" class="view">
       <div class="card" id="rv-card" hidden>
-        <div class="periodbar"><h2 style="margin:0">待審核（請假・加班）</h2><span class="tag" id="rv-n"></span></div>
+        <h2 style="margin:0">審核（請假・加班）</h2>
+        <div class="rvtabs" id="rv-tabs"><button data-r="pend" aria-pressed="true"><b id="rv-n1">0</b><span>待審核</span></button><button data-r="done" aria-pressed="false"><b id="rv-n2">0</b><span>已審核</span></button></div>
         <div class="view" style="gap:10px" id="rv-list"></div>
+        <div class="view" style="gap:10px" id="rv-done" hidden></div>
       </div>
       </div>
       <div data-pane="team" class="view">
@@ -626,12 +667,15 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   };
   $("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-login").click(); });
   $("btn-logout").onclick = logout;
-  function logout(){ token = null; store.set("pt_token", null); $("app").hidden = true; $("tabs").hidden = true; $("v-login").hidden = false; }
+  function logout(){ try { closeMe(); } catch (e) {} try { pre.month = pre.records = null; stopGps(); } catch (e) {} token = null; store.set("pt_token", null); $("app").hidden = true; $("tabs").hidden = true; $("v-login").hidden = false; }
 
   async function start() {
     if (!token) { logout(); return; }
+    $("v-login").hidden = true; $("splash").hidden = false; $("splash-msg").textContent = "載入中…";
+    const slow = setTimeout(() => { $("splash-msg").innerHTML = "伺服器喚醒中，久沒使用時第一次會慢一點…"; }, 3500);
     try { boot = await api("bootstrap"); }
-    catch (e) { if (e.code !== "AUTH") { $("v-login").hidden = false; msg("login-msg", e.message, "err"); } return; }
+    catch (e) { clearTimeout(slow); $("splash").hidden = true; if (e.code !== "AUTH") { $("v-login").hidden = false; msg("login-msg", e.message, "err"); } return; }
+    clearTimeout(slow); $("splash").hidden = true;
     if (boot.token) { token = boot.token; store.set("pt_token", token); }  // 自動續期，保持登入
     $("v-login").hidden = true; $("app").hidden = false; $("tabs").hidden = false;
     const p = boot.profile, plan = boot.today.plan;
@@ -660,6 +704,21 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     startGarden();
     renderBalances(boot.balances);
     show(store.get("pt_tab") || "punch");
+    setTimeout(prefetch, 300);
+  }
+
+  // ---- 速度優化：登入後在背景先抓好「我的」要用的資料（都是剛抓的新資料，60 秒內有效，超過就重抓） ----
+  const pre = { month: null, records: null };
+  const FRESH_MS = 60000;
+  function prefetch() {
+    const m = todayStr().slice(0, 7);
+    if (!pre.month || Date.now() - pre.month.at > FRESH_MS) pre.month = { m, at: Date.now(), p: api("myMonth", { month: m }).catch(() => null) };
+    if (!pre.records || Date.now() - pre.records.at > FRESH_MS) pre.records = { at: Date.now(), p: api("myRecords").catch(() => null) };
+  }
+  function takePre(kind, key) {
+    const x = pre[kind];
+    if (!x || Date.now() - x.at > FRESH_MS || (kind === "month" && x.m !== key)) return null;
+    pre[kind] = null; return x.p;
   }
 
   // ---- 分頁 ----
@@ -668,6 +727,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     if (v === "admin" && !boot.profile.isManager) v = "punch";
     if (v === "sched" && !boot.profile.isShift) v = "punch";
     ["punch","forms","sched","mine","admin"].forEach(x => $("v-"+x).hidden = x !== v);
+    if (v === "punch") startGps(); else stopGps();
     document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v));
     store.set("pt_tab", v);
     if (v === "mine") loadMine();
@@ -702,7 +762,89 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <span class="big">${m.remainingHours}<small> 小時可請（${hd(m.remainingHours, per)}）</small></span>
         <span class="small muted">共 ${m.days} 天，已請 ${m.usedHours} 小時</span>${meter(m.usedHours, m.quotaHours)}</div>`;
     });
+    renderMyBal(b);
+  }
+
+  // ---- 「我的」假別卡片：點開看今年每一筆（由近到遠） ----
+  let recKey = "", records = null, recLoading = null, recYear = "", recPast = null;
+  $("rec-year").onchange = async () => {
+    recYear = $("rec-year").value;
+    const cur = todayStr().slice(0, 4);
+    if (recYear === cur) { recPast = null; if (boot) renderMyBal(boot.balances); if (recKey) { await loadRecords(); renderRecords(); } return; }
+    $("bal-mine").innerHTML = '<div class="empty" style="grid-column:1/-1">載入中…</div>';
+    try { recPast = await api("myRecords", { year: recYear }); renderPastBal(); if (recKey) renderRecords(); }
+    catch (e) { $("bal-mine").innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; }
+  };
+  function fillYears(ys) {
+    const sel = $("rec-year"), cur = sel.value || todayStr().slice(0, 4);
+    if (!ys || !ys.length) ys = [todayStr().slice(0, 4)];
+    sel.innerHTML = ys.map(y => `<option value="${y}">${y} 年</option>`).join(""); sel.value = ys.indexOf(cur) >= 0 ? cur : ys[0];
+    sel.hidden = ys.length < 2;
+  }
+  // 往年：卡片顯示那一年的合計（已核准）
+  function renderPastBal() {
+    const r = recPast; if (!r) return;
+    const ok = x => !x.status || x.status === "核准";
+    const sumL = k => Math.round(r.leaves.filter(g => g.kind === k && ok(g) && g.start).reduce((n, g) => n + g.hours, 0) * 100) / 100;
+    const kinds = [...new Set(["特休", "補休"].concat(r.leaves.map(g => g.kind)))];
+    const card = (k, big, sub) => `<button class="item" data-k="${esc(k)}" aria-pressed="${recKey === k}"><span class="small muted">${esc(k)}</span><span class="big">${big}<small> 小時</small></span><span class="small muted">${sub}</span></button>`;
+    let h = card("加班", Math.round(r.overtime.filter(ok).reduce((n, o) => n + (+o.hours || 0), 0) * 100) / 100, `${r.year} 年已核准`);
+    kinds.forEach(k => { h += card(k, sumL(k), `${r.year} 年已請`); });
     $("bal-mine").innerHTML = h;
+    $("bal-mine").querySelectorAll("button.item").forEach(x => x.onclick = () => openRecords(x.dataset.k));
+  }
+  function renderMyBal(b) {
+    if (recPast) return renderPastBal();
+    const a = b.annual, c = b.comp, per = b.dayHours;
+    const card = (k, title, big, sub) => `<button class="item" data-k="${esc(k)}" aria-pressed="${recKey === k}"><span class="small muted">${title}</span><span class="big">${big}</span><span class="small muted">${sub}</span></button>`;
+    let h = "";
+    h += a && !a.none ? card("特休", "特休", `${a.remainingHours}<small> 小時</small>`, `剩 ${hd(a.remainingHours, per)}・${md(addDays(a.end, -1))} 到期`)
+      : card("特休", "特休", `0<small> 小時</small>`, a && a.nextStart ? `${roc(a.nextStart)}起有 3 天` : "尚未有特休");
+    h += card("補休", "補休", `${c.remainingHours}<small> 小時</small>`, `剩餘・12/31 到期`);
+    h += card("加班", "加班", `${c.earnedHours}<small> 小時</small>`, `${c.year} 年已核准`);
+    Object.entries(b.limits).forEach(([k, l]) => { h += card(k, k, `${l.used}<small> 小時</small>`, `今年已請・上限 ${l.days} 天`); });
+    if ((b.mourning || []).length) h += card("喪假", "喪假", `${b.mourning.reduce((n, m) => n + m.remainingHours, 0)}<small> 小時</small>`, "可請");
+    $("bal-mine").innerHTML = h;
+    $("bal-mine").querySelectorAll("button.item").forEach(x => x.onclick = () => openRecords(x.dataset.k));
+  }
+  async function loadRecords(force) {
+    if (records && !force) return records;
+    const pf = !force && takePre("records");
+    if (!recLoading) recLoading = (pf || api("myRecords")).then(r => r || api("myRecords")).then(r => { records = r; fillYears(r.years); return r; }).finally(() => { recLoading = null; });
+    return recLoading;
+  }
+  async function openRecords(k) {
+    if (recPast) { recKey = recKey === k ? "" : k; $("bal-mine").querySelectorAll("button.item").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === recKey));
+      $("rec-panel").hidden = !recKey; if (recKey) renderRecords(); return; }
+    recKey = recKey === k ? "" : k;
+    $("bal-mine").querySelectorAll("button.item").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === recKey));
+    const pnl = $("rec-panel");
+    if (!recKey) { pnl.hidden = true; return; }
+    pnl.hidden = false; pnl.innerHTML = '<div class="empty">載入中…</div>';
+    try { await loadRecords(); renderRecords(); } catch (e) { pnl.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  function renderRecords() {
+    const r = recPast || records, k = recKey, pnl = $("rec-panel");
+    if (!r || !k) return;
+    const st = s => s && s !== "核准" ? stTag(s) : "";
+    let items = [], title = "";
+    if (k === "加班") {
+      title = `${r.year} 年加班`;
+      items = r.overtime.map(o => ({ sort: o.date + o.start, html: `<div class="rc"><span class="d">${roc(o.date)}</span><span class="t">${esc(o.start)}–${esc(o.end)}</span><span class="h">+${o.hours} h</span>
+        <span class="n">${st(o.status)}${o.reason ? " " + esc(o.reason) : ""}${o.reviewNote && o.status === "駁回" ? "　審核備註：" + esc(o.reviewNote) : ""}</span></div>` }));
+    } else {
+      const ymd = d => `${+d.slice(0, 4) - 1911}/${+d.slice(5, 7)}/${+d.slice(8)}`;
+      title = k === "特休" && r.annualStart && !r.past ? `特休 ${ymd(r.annualStart)}～${ymd(r.annualEnd)}` : `${r.year} 年${k}`;
+      items = r.leaves.filter(g => g.kind === k).map(g => {
+        const when = g.from === g.to ? roc(g.from) : `${md(g.from)}～${md(g.to)}`;
+        const tm = !g.start ? "餘額調整" : g.days === 1 ? `${g.start}–${g.end}` : `${g.days} 天`;
+        return { sort: g.from + (g.start || ""), html: `<div class="rc"><span class="d">${when}</span><span class="t">${esc(tm)}</span><span class="h">${g.start ? "−" : ""}${g.hours} h</span>
+          <span class="n">${st(g.status)}${g.relation ? " " + esc(g.relation) : ""}${g.reason ? " " + esc(g.reason) : ""}${g.reviewNote && g.status === "駁回" ? "　審核備註：" + esc(g.reviewNote) : ""}</span></div>` };
+      });
+    }
+    items.sort((a, b) => b.sort.localeCompare(a.sort));
+    pnl.innerHTML = `<div class="periodbar"><b>${esc(title)}</b><span class="small muted">共 ${items.length} 筆</span></div>` +
+      (items.length ? items.map(x => x.html).join("") : `<div class="empty">${r.past ? r.year + " 年" : "今年"}沒有${esc(k)}紀錄。</div>`);
   }
 
   // ---- 小盆栽精靈：今年打卡天數決定長多大，季節決定樣子，即時天氣決定表情 ----
@@ -1222,6 +1364,24 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     if (r.direct === "不符合（遲到）") h += '<span class="tag bad">遲到</span> ';
     return h;
   }
+  // 打開打卡頁就在背景定位，按下打卡時直接用 30 秒內、誤差 100 公尺內的位置；離開打卡頁或 3 分鐘後自動停止，省電
+  let gpsWatch = null, gpsFix = null, gpsStop = null;
+  function startGps() {
+    if (!navigator.geolocation || gpsWatch != null) return;
+    try {
+      gpsWatch = navigator.geolocation.watchPosition(
+        p => { gpsFix = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; },
+        () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    } catch (e) { gpsWatch = null; }
+    clearTimeout(gpsStop); gpsStop = setTimeout(stopGps, 180000);
+  }
+  function stopGps() { if (gpsWatch != null) { try { navigator.geolocation.clearWatch(gpsWatch); } catch (e) {} } gpsWatch = null; clearTimeout(gpsStop); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopGps(); else if (boot && !$("v-punch").hidden) startGps(); });
+  async function locateFast() {
+    const f = gpsFix;
+    if (f && Date.now() - f.at < 30000 && f.acc <= 100) return { lat: f.lat, lng: f.lng, acc: f.acc };
+    const loc = await locate(); gpsFix = Object.assign({ at: Date.now() }, loc); return loc;
+  }
   function locate() {
     return new Promise((res, rej) => {
       if (!navigator.geolocation) return rej(new Error("這支手機的瀏覽器不支援定位"));
@@ -1235,15 +1395,16 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     $("btn-in").disabled = $("btn-out").disabled = true;
     msg("punch-msg", "取得定位中…");
     try {
-      const loc = await locate();
-      msg("punch-msg", "確認位置中…");
-      const chk = await api("check", { type, ...loc });
-      if (chk.inRange) {
-        const r = await api("punch", { type, ...loc });
+      const loc = await locateFast();
+      msg("punch-msg", "打卡中…");
+      // 一次送出：在範圍內直接完成；範圍外伺服器先回傳判定，填事由確認後才打卡
+      const r = await api("punch", { type, ...loc, auto: true });
+      if (!r.needConfirm) {
         const grew = countToday();
         boot.today.punches.push(r.record); renderToday(boot.today.punches); grew();
-        msg("punch-msg", `${type}打卡完成 ${r.record.time}・${chk.nearest}${type === "上班" ? "\n今天也加油" : "\n辛苦了"}`, "ok");
-      } else { pendingType = type; pendingLoc = loc; openOutside(chk); msg("punch-msg", ""); }
+        msg("punch-msg", `${type}打卡完成 ${r.record.time}・${r.location.nearest}${type === "上班" ? "\n今天也加油" : "\n辛苦了"}`, "ok");
+        pre.month = null;   // 打完卡，月曆要重新抓
+      } else { pendingType = type; pendingLoc = loc; openOutside(r.location); msg("punch-msg", ""); }
     } catch (e) { msg("punch-msg", e.message, "err"); }
     finally { $("btn-in").disabled = $("btn-out").disabled = false; }
   }
@@ -1279,7 +1440,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       const r = await api("punch", { type: pendingType, ...pendingLoc, reason });
       const grew = countToday();
       boot.today.punches.push(r.record); renderToday(boot.today.punches); grew();
-      $("ov").hidden = true;
+      $("ov").hidden = true; pre.month = null;
       msg("punch-msg", `${pendingType}打卡完成 ${r.record.time}・外出${pendingType === "上班" ? "\n路上小心" : "\n辛苦了"}`, "ok");
     } catch (e) { msg("ov-msg", e.message, "err"); }
     finally { $("ov-ok").disabled = false; }
@@ -1300,7 +1461,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     try {
       const r = await api("makeup", { type, date: $("mk-date").value, time: $("mk-time").value, reason: $("mk-reason").value });
       if (r.record.date === todayStr()) { boot.today.punches.push(r.record); renderToday(boot.today.punches); }
-      $("mk-reason").value = ""; $("mk-time").value = "";
+      $("mk-reason").value = ""; $("mk-time").value = ""; pre.month = null;
       msg("mk-msg", `已補登 ${roc(r.record.date)} ${type} ${r.record.time}`, "ok");
     } catch (e) { msg("mk-msg", e.message, "err"); }
     finally { $("btn-makeup").disabled = false; }
@@ -1358,7 +1519,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         allDay: $("lv-kind").value === "特休" ? !lvHalf : $("lv-all").checked, half: $("lv-kind").value === "特休" ? lvHalf : "", start: $("lv-start").value, end: $("lv-end").value, reason: $("lv-reason").value,
         relation: $("lv-rel").value, deathDate: $("lv-death").value });
       $("lv-reason").value = "";
-      renderBalances(r.balances); syncKind(); loadMyReq();
+      records = null; pre.month = pre.records = null; renderBalances(r.balances); syncKind(); loadMyReq();
       msg("lv-msg", warnText(r.autoApproved ? `已請假 ${r.days} 天、共 ${r.hours} 小時，提前申請已自動核准` : r.approved ? `已請假 ${r.days} 天、共 ${r.hours} 小時，已核准` : `已送出 ${r.days} 天、共 ${r.hours} 小時，等待${r.approver ? " " + r.approver + " " : "主管"}審核`, r.warnings), r.warnings && r.warnings.length ? "warn" : "ok");
     } catch (e) { msg("lv-msg", e.message, "err"); }
     finally { $("btn-leave").disabled = false; }
@@ -1404,12 +1565,31 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       });
     } catch (e) { $("my-req").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
-  function renderReview(list, ots) {
+  let rvView = "pend";
+  $("rv-tabs").querySelectorAll("button").forEach(b => b.onclick = () => { rvView = b.dataset.r;
+    $("rv-tabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("rv-list").hidden = rvView !== "pend"; $("rv-done").hidden = rvView !== "done"; });
+  function renderReviewed(rv) {
+    rv = rv || { leaves: [], overtime: [] };
+    const line = g => `<div class="meta">${g.reviewer ? esc(g.reviewer) + " " : ""}${g.reviewedAt ? esc(String(g.reviewedAt).slice(5, 16).replace("-", "/")) : ""}${g.reviewNote ? "：" + esc(g.reviewNote) : ""}</div>`;
+    const items = rv.leaves.map(g => ({ at: String(g.reviewedAt || ""), html: `<div class="req">
+        <div class="top"><b>${esc(g.name)}</b><span class="tag warn">${esc(g.kind)}${g.relation ? "・" + esc(g.relation) : ""}</span>${stTag(g.status)}${g.source === "排班" ? '<span class="tag">排班</span>' : ""}</div>
+        <div class="meta">${reqWhen(g)}${g.reason ? "　" + esc(g.reason) : ""}</div>${line(g)}</div>` }))
+      .concat(rv.overtime.map(o => ({ at: String(o.reviewedAt || ""), html: `<div class="req">
+        <div class="top"><b>${esc(o.name)}</b><span class="tag ot">加班</span>${stTag(o.status)}</div>
+        <div class="meta">${otWhen(o)}${o.reason ? "　" + esc(o.reason) : ""}</div>${line(o)}</div>` })))
+      .sort((a, b) => b.at.localeCompare(a.at));
+    $("rv-n2").textContent = items.length;
+    $("rv-done").innerHTML = (items.length ? items.map(x => x.html).join("") : '<div class="empty">最近 60 天沒有審核過的請假或加班。</div>') +
+      '<p class="small muted" style="margin:0">顯示最近 60 天內核准或駁回的單子，包含系統自動核准的特休、補休。</p>';
+  }
+  function renderReview(list, ots, reviewed) {
     ots = ots || [];
     const n = list.length + ots.length;
     setBadge(n);
     $("rv-card").hidden = !n && !boot.isReviewer && !boot.profile.isManager;
-    $("rv-n").textContent = n ? `${n} 張` : "";
+    $("rv-n1").textContent = n;
+    if (reviewed) renderReviewed(reviewed);
     const acts = (key, id) => `<div class="acts"><input placeholder="備註（選填）" maxlength="200" data-note="${key}:${esc(id)}">
           <button class="btn" data-rv="approve" data-k="${key}" data-g="${esc(id)}">核准</button><button class="btn danger" data-rv="reject" data-k="${key}" data-g="${esc(id)}">駁回</button></div>`;
     const items = list.map(g => ({ at: stamp(g), html: (() => { const b = g.balances, left = g.kind === "特休" && b && b.annual && !b.annual.none ? `特休剩 ${b.annual.remainingHours} h` : g.kind === "補休" && b ? `補休剩 ${b.comp.remainingHours} h` : "";
@@ -1431,13 +1611,13 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       b.closest(".acts").querySelectorAll("button").forEach(x => x.disabled = true);
       try {
         const r = k === "ot" ? await api("reviewOvertime", { id: g, decision: b.dataset.rv, note }) : await api("reviewLeave", { group: g, decision: b.dataset.rv, note });
-        renderReview(r.pending, r.overtime); if (!$("v-admin").hidden) loadAdmin();
+        renderReview(r.pending, r.overtime, r.reviewed); if (!$("v-admin").hidden) loadAdmin();
       } catch (e) { b.textContent = e.message; }
     });
   }
   async function loadReview() {
     if (!boot.isReviewer) return;
-    try { const r = await api("pendingLeaves"); renderReview(r.pending, r.overtime); }
+    try { const r = await api("pendingLeaves"); renderReview(r.pending, r.overtime, r.reviewed); }
     catch (e) { $("rv-card").hidden = false; $("rv-list").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
 
@@ -1447,7 +1627,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       const r = await api("overtime", { date: $("ot-date").value, start: $("ot-start").value, end: $("ot-end").value, reason: $("ot-reason").value });
       $("ot-reason").value = "";
       renderBalances(r.balances);
-      loadMyReq();
+      records = null; pre.month = pre.records = null; loadMyReq();
       msg("ot-msg", warnText(r.approved ? `已登記加班 ${r.record.hours} 小時並核准，補休剩 ${r.balances.comp.remainingHours} 小時`
         : `已送出加班 ${r.record.hours} 小時，等待${r.approver ? " " + r.approver + " " : "主管"}審核，核准後計入補休`, r.warnings), r.warnings.length ? "warn" : "ok");
     } catch (e) { msg("ot-msg", e.message, "err"); }
@@ -1623,6 +1803,20 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
 
   // ---- 我的 ----
   $("my-month").onchange = loadMine;
+  // 本月統計精簡版：只列有數字的項目
+  function chipsHTML(s, ot) {
+    const c = (label, v, alert) => `<span class="${alert && v ? "alert" : ""}">${label}<b>${v}</b></span>`;
+    let h = c("應出勤", s.workdays + " 天") + c("準時", s.onTime + " 天");
+    if (s.late) h += c("遲到", `${s.late} 次`, 1);
+    if (s.early) h += c("早退", `${s.early} 次`, 1);
+    if (s.missing) h += c("缺卡", `${s.missing} 次`, 1);
+    if (s.leaveHours) h += c("請假", `${s.leaveHours} 小時`);
+    if (s.outsideBad) h += c("範圍外不符", `${s.outsideBad} 次`, 1);
+    if (s.makeup) h += c("補登", `${s.makeup} 次`);
+    if (ot) h += c("加班", `${ot} 小時`);
+    return h;
+  }
+  $("my-stats-more").onclick = () => { const st = $("my-stats"); st.hidden = !st.hidden; $("my-chips").hidden = !st.hidden; $("my-stats-more").textContent = st.hidden ? "看全部" : "收起"; };
   function statsHTML(s, ot) {
     const cell = (v, label, alert) => `<div class="stat${alert && v ? " alert" : ""}"><b>${v}</b><span>${label}</span></div>`;
     return cell(s.workdays, "應出勤日") + cell(s.onTime, "準時日") + cell(s.late, `遲到（共 ${s.lateMin} 分）`, 1) +
@@ -1645,10 +1839,13 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     $("my-days").innerHTML = '<div class="empty" style="grid-column:1/-1">載入中…</div>';
     $("my-detail").hidden = true;
     try {
-      const r = await api("myMonth", { month: $("my-month").value });
+      records = null; if (recKey) loadRecords(true).then(renderRecords).catch(() => {});
+      if (!records) loadRecords().catch(() => {});
+      const r = (await takePre("month", $("my-month").value)) || await api("myMonth", { month: $("my-month").value });
       mine = r;
       renderBalances(r.balances);
       $("my-stats").innerHTML = statsHTML(r.summary, r.otHours);
+      $("my-chips").innerHTML = chipsHTML(r.summary, r.otHours);
       const off = r.holidays.filter(h => h.type !== "補班"), work = r.holidays.filter(h => h.type === "補班");
       const [yy, mm] = r.month.split("-").map(Number);
       $("my-hol").innerHTML = (off.length
@@ -1657,8 +1854,6 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       const t = todayStr();
       mySel = r.month === t.slice(0, 7) ? t : "";
       renderMyCal();
-      $("my-ot").innerHTML = r.overtime.length ? r.overtime.map(o => `<div class="row"><span>${roc(o.date)}</span><span class="t">${esc(o.start)}–${esc(o.end)}</span><span class="note">${o.hours} 小時${o.status && o.status !== "核准" ? "（" + esc(o.status) + "）" : ""}　${esc(o.reason)}</span></div>`).join("")
-        : '<div class="empty">這個月沒有加班。</div>';
     } catch (e) { $("my-days").innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; }
   }
   function renderMyCal() {
@@ -1720,11 +1915,21 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     h += "</div>";
     $("my-detail").innerHTML = h; $("my-detail").hidden = false;
   }
+  // ---- 頭像選單：個人資料、變更密碼、登出 ----
+  function closeMe() { $("me-menu").hidden = true; $("avatar").setAttribute("aria-expanded", "false"); }
+  $("avatar").onclick = e => {
+    e.stopPropagation();
+    const m = $("me-menu"); m.hidden = !m.hidden; $("avatar").setAttribute("aria-expanded", String(!m.hidden));
+    if (!m.hidden && boot) { const p = boot.profile; $("me-name").textContent = p.name; $("me-info").textContent = `員工編號 ${p.account}${p.site ? "・" + p.site : ""}${p.isManager ? "・主管" : ""}`; }
+  };
+  $("me-menu").onclick = e => e.stopPropagation();
+  document.addEventListener("click", () => { if (!$("me-menu").hidden && !$("pw-old").value && !$("pw-new").value) closeMe(); });
+  $("me-pw-toggle").onclick = () => { $("me-pw").hidden = !$("me-pw").hidden; if (!$("me-pw").hidden) $("pw-old").focus(); };
   $("btn-pw").onclick = async () => {
     try {
       const r = await api("changePassword", { oldPassword: $("pw-old").value, newPassword: $("pw-new").value });
       token = r.token; store.set("pt_token", token); $("pw-old").value = $("pw-new").value = "";
-      msg("pw-msg", "密碼已變更", "ok");
+      msg("pw-msg", "密碼已變更", "ok"); setTimeout(() => { $("me-pw").hidden = true; msg("pw-msg", ""); closeMe(); }, 1500);
     } catch (e) { msg("pw-msg", e.message, "err"); }
   };
 
