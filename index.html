@@ -505,7 +505,10 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <h2 style="margin:0">審核（請假・加班）</h2>
         <div class="rvtabs" id="rv-tabs"><button data-r="pend" aria-pressed="true"><b id="rv-n1">0</b><span>待審核</span></button><button data-r="done" aria-pressed="false"><b id="rv-n2">0</b><span>已審核</span></button></div>
         <div class="view" style="gap:10px" id="rv-list"></div>
-        <div class="view" style="gap:10px" id="rv-done" hidden></div>
+        <div class="view" style="gap:10px" id="rv-done-wrap" hidden>
+          <div class="seg" id="rv-done-tabs"><button data-d="manual" aria-pressed="true">手動審核 <span id="rv-nm">0</span></button><button data-d="auto" aria-pressed="false">自動核准 <span id="rv-na">0</span></button></div>
+          <div class="view" style="gap:10px" id="rv-done"></div>
+        </div>
       </div>
       </div>
       <div data-pane="team" class="view">
@@ -703,6 +706,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     renderToday(boot.today.punches);
     startGarden();
     renderBalances(boot.balances);
+    fillYears();
     show(store.get("pt_tab") || "punch");
     setTimeout(prefetch, 300);
   }
@@ -775,11 +779,10 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     try { recPast = await api("myRecords", { year: recYear }); renderPastBal(); if (recKey) renderRecords(); }
     catch (e) { $("bal-mine").innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; }
   };
-  function fillYears(ys) {
-    const sel = $("rec-year"), cur = sel.value || todayStr().slice(0, 4);
-    if (!ys || !ys.length) ys = [todayStr().slice(0, 4)];
+  function fillYears() {
+    const sel = $("rec-year"), y0 = +todayStr().slice(0, 4), cur = sel.value || String(y0);
+    const ys = [0, 1, 2, 3].map(i => String(y0 - i));
     sel.innerHTML = ys.map(y => `<option value="${y}">${y} 年</option>`).join(""); sel.value = ys.indexOf(cur) >= 0 ? cur : ys[0];
-    sel.hidden = ys.length < 2;
   }
   // 往年：卡片顯示那一年的合計（已核准）
   function renderPastBal() {
@@ -810,7 +813,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   async function loadRecords(force) {
     if (records && !force) return records;
     const pf = !force && takePre("records");
-    if (!recLoading) recLoading = (pf || api("myRecords")).then(r => r || api("myRecords")).then(r => { records = r; fillYears(r.years); return r; }).finally(() => { recLoading = null; });
+    if (!recLoading) recLoading = (pf || api("myRecords")).then(r => r || api("myRecords")).then(r => { records = r; return r; }).finally(() => { recLoading = null; });
     return recLoading;
   }
   async function openRecords(k) {
@@ -1568,20 +1571,27 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   let rvView = "pend";
   $("rv-tabs").querySelectorAll("button").forEach(b => b.onclick = () => { rvView = b.dataset.r;
     $("rv-tabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    $("rv-list").hidden = rvView !== "pend"; $("rv-done").hidden = rvView !== "done"; });
+    $("rv-list").hidden = rvView !== "pend"; $("rv-done-wrap").hidden = rvView !== "done"; });
+  let rvDone = "manual", rvLast = null;
+  $("rv-done-tabs").querySelectorAll("button").forEach(b => b.onclick = () => { rvDone = b.dataset.d;
+    $("rv-done-tabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderReviewed(rvLast); });
+  // 自動核准：系統依提前天數核准，或審核人是自己（送出即核准）
+  const isAuto = g => g.reviewer === "系統" || g.reviewNote === "自行核准";
   function renderReviewed(rv) {
-    rv = rv || { leaves: [], overtime: [] };
+    rv = rvLast = rv || { leaves: [], overtime: [] };
     const line = g => `<div class="meta">${g.reviewer ? esc(g.reviewer) + " " : ""}${g.reviewedAt ? esc(String(g.reviewedAt).slice(5, 16).replace("-", "/")) : ""}${g.reviewNote ? "：" + esc(g.reviewNote) : ""}</div>`;
-    const items = rv.leaves.map(g => ({ at: String(g.reviewedAt || ""), html: `<div class="req">
+    const items = rv.leaves.map(g => ({ at: String(g.reviewedAt || ""), auto: isAuto(g), html: `<div class="req">
         <div class="top"><b>${esc(g.name)}</b><span class="tag warn">${esc(g.kind)}${g.relation ? "・" + esc(g.relation) : ""}</span>${stTag(g.status)}${g.source === "排班" ? '<span class="tag">排班</span>' : ""}</div>
         <div class="meta">${reqWhen(g)}${g.reason ? "　" + esc(g.reason) : ""}</div>${line(g)}</div>` }))
-      .concat(rv.overtime.map(o => ({ at: String(o.reviewedAt || ""), html: `<div class="req">
+      .concat(rv.overtime.map(o => ({ at: String(o.reviewedAt || ""), auto: isAuto(o), html: `<div class="req">
         <div class="top"><b>${esc(o.name)}</b><span class="tag ot">加班</span>${stTag(o.status)}</div>
         <div class="meta">${otWhen(o)}${o.reason ? "　" + esc(o.reason) : ""}</div>${line(o)}</div>` })))
       .sort((a, b) => b.at.localeCompare(a.at));
-    $("rv-n2").textContent = items.length;
-    $("rv-done").innerHTML = (items.length ? items.map(x => x.html).join("") : '<div class="empty">最近 60 天沒有審核過的請假或加班。</div>') +
-      '<p class="small muted" style="margin:0">顯示最近 60 天內核准或駁回的單子，包含系統自動核准的特休、補休。</p>';
+    const man = items.filter(x => !x.auto), aut = items.filter(x => x.auto);
+    $("rv-n2").textContent = items.length; $("rv-nm").textContent = man.length; $("rv-na").textContent = aut.length;
+    const show2 = rvDone === "auto" ? aut : man;
+    $("rv-done").innerHTML = (show2.length ? show2.map(x => x.html).join("") : `<div class="empty">最近 1 年沒有${rvDone === "auto" ? "自動核准" : "手動審核"}的單子。</div>`) +
+      `<p class="small muted" style="margin:0">${rvDone === "auto" ? "最近 1 年內系統自動核准（特休、補休提前申請），或審核人是本人、送出即核准的單子。" : "最近 1 年內由審核人按下核准或駁回的單子。"}</p>`;
   }
   function renderReview(list, ots, reviewed) {
     ots = ots || [];
