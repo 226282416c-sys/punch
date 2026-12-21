@@ -426,7 +426,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
           <div class="field"><label for="ot-end">結束</label><input type="time" id="ot-end" value="19:00"></div>
         </div>
         <div class="field"><label for="ot-reason">加班事由（必填）</label><textarea id="ot-reason" maxlength="200" placeholder="例如：個案危機處理、團體延長"></textarea></div>
-        <p class="small muted">加班送出後由審核人核准，核准後 1:1 計入補休，當年度 12/31 前有效。結束時間早於開始時間會視為跨夜。</p>
+        <p class="small muted">加班核准後 1:1 計入補休，當年度 12/31 前有效。結束時間早於開始時間會視為跨夜。<span id="ot-approver"></span></p>
         <button class="btn" id="btn-ot">送出加班</button>
         <div class="msg" id="ot-msg"></div>
       </div>
@@ -689,6 +689,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       : `上班時間 ${p.start}–${p.end}（午休 ${p.lunchStart}–${p.lunchEnd}）`;
     $("tab-admin").hidden = !p.isManager;
     $("lv-approver").textContent = boot.approver === "你自己" ? "送出後直接核准。" : (boot.approver ? `送出後由 ${boot.approver} 審核。` : "") + (boot.autoRule ? boot.autoRule : "");
+    const oa = boot.otApprover || boot.approver;
+    $("ot-approver").textContent = oa === "你自己" ? "送出後直接核准。" : oa ? `送出後由 ${oa} 審核。` : "";
     if (boot.isReviewer && !p.isManager) $("v-forms").prepend($("rv-card"));   // 不是主管的審核人：在「申請」頁審核
     setBadge(boot.pendingCount || 0);
     $("sc-ed-kind").innerHTML = boot.leaveKinds.filter(k => k !== "喪假").map(k => `<option>${esc(k)}</option>`).join("");
@@ -1082,8 +1084,17 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       "2001 年實施週休二日後，行憲紀念日就只紀念不放假，直到 2025 年才恢復，聖誕節終於可以放假了",
       "交換禮物又抽到保溫杯，這是第三個了", "店裡又在放〈All I Want for Christmas Is You〉，你中毒了嗎？", "年底了，尾牙抽獎祝你抽中大獎"],
   };
-  // 試算表「精靈台詞」加的台詞（boot.extraLines：{ cny: [...], ..., normal: [...] }）
+  // 試算表「精靈台詞」加的台詞（boot.extraLines：{ cny: [...], ..., normal: [...], "d:2026-12-22": [...] }）
   const extraLines = key => (boot && boot.extraLines && boot.extraLines[key]) || [];
+  // 特定日子的台詞：打開時第一句、上班打卡後都說這天的話（內建＋試算表「節日」欄填日期的）
+  const DATE_LINES = {
+    "2026-12-22": ["今天交換禮物！祝你寫的注音聲母遇到懂你的人，一猜就中，拿到心裡想要的那一份", "猜不到的聲母也沒關係，對方的理解說不定會變成意想不到的小驚喜",
+      "今天考驗默契！祝大家都猜得到別人、也被別人猜中", "我也寫了一個：ㄕㄉㄎㄌ，猜得到嗎？答案是「聖誕快樂」！",
+      "看到聲母先別急，多想幾種可能，說不定就猜中對方的心願了"],
+  };
+  const dateLines = () => { const d = todayStr(); return (DATE_LINES[d] || []).concat(extraLines("d:" + d)); };
+  // 今年 12/22 院內已經交換禮物，聖誕週不再說交換禮物的梗
+  const skipLine = x => todayStr().slice(0, 4) === "2026" && /交換禮物/.test(x);
 
 
   function drawPlant(st, dateStr, hour, wx, mood, compact) {
@@ -1239,8 +1250,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const L = [];
     const fest = festivalOn(todayStr());
     if (fest) {   // 節慶當週：多半說應景的話
-      const F = FEST_LINES[fest.key].concat(extraLines(fest.key));
-      L.push(...F, ...F);
+      const F = FEST_LINES[fest.key].concat(extraLines(fest.key)).filter(x => !skipLine(x));
+      L.push(...dateLines(), ...dateLines(), ...F, ...F);
       if (punchedOut) L.push(`今天辛苦了，${name}！回家路上慢慢騎`);
       else if (punchedIn) L.push("打卡成功！今天也一起加油");
       if (weather) L.push(`${weather.site}現在 ${weather.temp}°C，今天 ${weather.tmin}–${weather.tmax}°C` + (weather.pop >= 50 ? `，降雨機率 ${weather.pop}%，記得帶傘` : ""));
@@ -1326,7 +1337,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     await Promise.race([loadWeather(), new Promise(res => setTimeout(res, 3000))]);
     renderGarden(false);
     const fz = festivalOn(todayStr());
-    lastLine = fz ? pick(FEST_LINES[fz.key].concat(extraLines(fz.key)), talkIdx) : pick(lines(ctxNow()), talkIdx);
+    const dl = dateLines();
+    lastLine = dl.length ? pick(dl, talkIdx) : fz ? pick(FEST_LINES[fz.key].concat(extraLines(fz.key)).filter(x => !skipLine(x)), talkIdx) : pick(lines(ctxNow()), talkIdx);
     say(lastLine);
   }
   function countToday() {
@@ -1335,7 +1347,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       if (before === 0 && boot.today.punches.length > 0 && boot.plant) boot.plant.days = (boot.plant.days || 0) + 1;
       mood = "happy"; renderGarden(true);
       const c = ctxNow();
-      say(c.punchedOut ? pick([`今天辛苦了，${c.name}！好好休息`, "下班囉～謝謝你今天的努力", "收工！明天見"], talkIdx++) : pick(["打卡成功！謝謝你幫我澆水", `第 ${c.days} 天，我又長大了一點`, "今天也一起加油吧！"], talkIdx++));
+      const dl = dateLines();
+      say(c.punchedOut ? pick([`今天辛苦了，${c.name}！好好休息`, "下班囉～謝謝你今天的努力", "收工！明天見"], talkIdx++)
+        : dl.length ? pick(dl, talkIdx++) : pick(["打卡成功！謝謝你幫我澆水", `第 ${c.days} 天，我又長大了一點`, "今天也一起加油吧！"], talkIdx++));
       setTimeout(() => { mood = ""; renderGarden(false); }, 4000);
     };
   }
