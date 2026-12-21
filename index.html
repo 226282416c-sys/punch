@@ -688,7 +688,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       ? (plan.work ? `今日班表 ${plan.start}–${plan.end}` : `今日：${plan.kind}`)
       : `上班時間 ${p.start}–${p.end}（午休 ${p.lunchStart}–${p.lunchEnd}）`;
     $("tab-admin").hidden = !p.isManager;
-    $("lv-approver").textContent = boot.approver === "你自己" ? "送出後直接核准。" : (boot.approver ? `送出後由 ${boot.approver} 審核。` : "") + (boot.autoRule ? boot.autoRule : "");
+    approverText();
     const oa = boot.otApprover || boot.approver;
     $("ot-approver").textContent = oa === "你自己" ? "送出後直接核准。" : oa ? `送出後由 ${oa} 審核。` : "";
     if (boot.isReviewer && !p.isManager) $("v-forms").prepend($("rv-card"));   // 不是主管的審核人：在「申請」頁審核
@@ -1503,7 +1503,14 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       (dd ? `<br>這次已請 ${used} 小時，<b>還可以請 ${left} 小時（${hd(left, per)}）</b>。` : "<br>填上過世日期後，會顯示這次已請和剩下的時數。") +
       "<br>可以依習俗分次請，每次登記實際要休的日期即可。";
   }
+  // 所有請假（含補休）由「審核人」審；加班由「加班審核人」審（在加班表單另外顯示）
+  function approverText() {
+    if (!boot) return;
+    const a = boot.approver;
+    $("lv-approver").textContent = a === "你自己" ? "送出後直接核准。" : (a ? `送出後由 ${a} 審核。` : "") + (boot.autoRule ? boot.autoRule : "");
+  }
   function syncKind() {
+    approverText();
     const k = $("lv-kind").value;
     $("lv-mourn").hidden = k !== "喪假";
     if (k !== "特休") lvHalf = "";
