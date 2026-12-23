@@ -709,7 +709,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     startGarden();
     renderBalances(boot.balances);
     fillYears();
-    show(store.get("pt_tab") || "punch");
+    // 5 分鐘內回來（例如切出去回個訊息，手機把 App 關掉又打開）：回到原本的分頁；隔比較久才打開：從打卡頁開始
+    const lastAt = +store.get("pt_tab_at") || 0, lastTab = store.get("pt_tab");
+    show(lastTab && Date.now() - lastAt < AWAY_MS ? lastTab : "punch");
     setTimeout(prefetch, 300);
   }
 
@@ -733,9 +735,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     if (v === "admin" && !boot.profile.isManager) v = "punch";
     if (v === "sched" && !boot.profile.isShift) v = "punch";
     ["punch","forms","sched","mine","admin"].forEach(x => $("v-"+x).hidden = x !== v);
-    if (v === "punch") startGps(); else stopGps();
+    if (v === "punch") { startGps(); keepAwake(); } else { stopGps(); releaseAwake(); }
     document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v));
-    store.set("pt_tab", v);
+    store.set("pt_tab", v); store.set("pt_tab_at", String(Date.now()));
     if (v === "mine") loadMine();
     if (v === "admin") { if (!adPane) showPane(defaultPane()); loadAdmin(); loadReview(); }
     if (v === "forms") { loadMyReq(); if (boot.isReviewer && !boot.profile.isManager) loadReview(); }
@@ -1393,7 +1395,26 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     clearTimeout(gpsStop); gpsStop = setTimeout(stopGps, 180000);
   }
   function stopGps() { if (gpsWatch != null) { try { navigator.geolocation.clearWatch(gpsWatch); } catch (e) {} } gpsWatch = null; clearTimeout(gpsStop); }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stopGps(); else if (boot && !$("v-punch").hidden) startGps(); });
+  // ---- 打卡頁保持螢幕亮著（Wake Lock）。離開打卡頁、App 切到背景就放開；10 分鐘沒碰螢幕也會放開，避免耗電 ----
+  let wakeLock = null, wakeIdle = null;
+  async function keepAwake() {
+    clearTimeout(wakeIdle); wakeIdle = setTimeout(releaseAwake, 600000);
+    if (wakeLock || !("wakeLock" in navigator) || document.hidden) return;
+    try { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } catch (e) { wakeLock = null; }
+  }
+  function releaseAwake() { clearTimeout(wakeIdle); if (wakeLock) { try { wakeLock.release(); } catch (e) {} } wakeLock = null; }
+  const onPunchPage = () => boot && !$("v-punch").hidden;
+  ["touchstart", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (onPunchPage()) keepAwake(); }, { passive: true }));
+
+  // App 切到背景超過 5 分鐘再回來：回到打卡頁（正在填寫表單或編輯中就不跳）
+  const AWAY_MS = 300000;   // 離開超過 5 分鐘才回到打卡頁
+  let hiddenAt = 0;
+  const busyEditing = () => { const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !$("sc-ov").hidden || !$("me-menu").hidden; };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); store.set("pt_tab_at", String(hiddenAt)); stopGps(); releaseAwake(); return; }
+    if (boot && hiddenAt && Date.now() - hiddenAt > AWAY_MS && $("v-punch").hidden && !busyEditing()) show("punch");
+    if (onPunchPage()) { startGps(); keepAwake(); }
+  });
   async function locateFast() {
     const f = gpsFix;
     if (f && Date.now() - f.at < 30000 && f.acc <= 100) return { lat: f.lat, lng: f.lng, acc: f.acc };
