@@ -138,9 +138,21 @@ table.team .c{display:grid;place-items:center;width:30px;height:28px;border-radi
 table.team .c.w{background:var(--in-soft);color:var(--in)}
 table.team .c.o{color:var(--muted);opacity:.7}
 table.team .c.n{color:var(--muted);border:1px dashed var(--line)}
+table.team .c.sw{outline:1.5px dashed var(--in);outline-offset:-2px}
 table.team .c.lv{background:var(--warn-soft);color:var(--warn)}
 table.team .c.lv.p{background:transparent;outline:1px dashed var(--warn);outline-offset:-1px}
 table.team td.sel .c{box-shadow:0 0 0 2px var(--in-2)}
+.c.go{position:relative}
+.c.go::after{content:"";position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:var(--out)}
+table.team .c.ex{background:var(--out-soft,#eef3ff);color:var(--out)}
+.teamday .pp.go{background:transparent;outline:1.5px solid var(--out);outline-offset:-1.5px}
+.teamday .pp.go small{color:var(--out)}
+.teamday .pp .tg{font-size:.7rem;padding:1px 6px;border-radius:999px;background:var(--surface);color:var(--muted)}
+.teamday .pp .tg.go{color:var(--out)}
+.bdnav{display:flex;align-items:center;gap:8px}
+.bdnav b{flex:1;text-align:center;font-size:1.02rem}
+.bdnav button{border:0;background:var(--surface-2);color:var(--ink);border-radius:999px;min-width:38px;height:36px;font-size:1rem}
+.bdnav #bd-today{font-size:.82rem;padding:0 12px}
 .teamlegend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}
 .teamlegend .c{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 4px;border-radius:6px;font-weight:700;font-size:.66rem}
 .teamlegend .c.w{background:var(--in-soft);color:var(--in)} .teamlegend .c.lv{background:var(--warn-soft);color:var(--warn)}
@@ -153,6 +165,7 @@ table.team td.sel .c{box-shadow:0 0 0 2px var(--in-2)}
 .rvtabs button b{font-family:var(--font-num);font-size:1.5rem;color:var(--ink)}
 .rvtabs button[aria-pressed="true"]{background:var(--in-soft);color:var(--in);box-shadow:0 0 0 2px var(--in-2)}
 .rvtabs button[aria-pressed="true"] b{color:var(--in)}
+.tag.sw{background:var(--in-soft);color:var(--in)}
 .tag.ot{background:var(--line);color:var(--ink)}
 .btn.danger{background:var(--bad-soft);color:var(--bad)}
 .t{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600}
@@ -283,6 +296,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
 .mycal .cell.lv.pend .k{background:transparent;outline:1px dashed var(--warn);outline-offset:-1px}
 .lbs{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:100%;margin-top:1px}
 .lb{font-style:normal;font-size:.6rem;font-weight:700;line-height:1.5;padding:0 4px;border-radius:6px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
+.lb.sw{background:var(--in-soft);color:var(--in)}
 .lb.p{background:transparent;outline:1px dashed var(--warn);outline-offset:-1px}
 .calnote{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.76rem;color:var(--muted);padding:2px 4px}
 .calnote .lb{font-size:.7rem}
@@ -391,6 +405,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       <div class="seg" id="form-seg">
         <button aria-pressed="true" data-f="leave">請假</button>
         <button aria-pressed="false" data-f="ot">加班</button>
+        <button aria-pressed="false" data-f="sw">調班</button>
         <button aria-pressed="false" data-f="mk">忘打卡</button>
       </div>
 
@@ -426,9 +441,26 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
           <div class="field"><label for="ot-end">結束</label><input type="time" id="ot-end" value="19:00"></div>
         </div>
         <div class="field"><label for="ot-reason">加班事由（必填）</label><textarea id="ot-reason" maxlength="200" placeholder="例如：個案危機處理、團體延長"></textarea></div>
-        <p class="small muted">加班核准後 1:1 計入補休，當年度 12/31 前有效。結束時間早於開始時間會視為跨夜。<span id="ot-approver"></span></p>
+        <p class="small muted">加班核准後 1:1 計入補休，不分年度；每年 12/31 結算，<span class="carry-cap">最多保留 32 小時</span>到隔年，超過的部分折算加班費。結束時間早於開始時間會視為跨夜。<span id="ot-approver"></span></p>
         <button class="btn" id="btn-ot">送出加班</button>
         <div class="msg" id="ot-msg"></div>
+      </div>
+
+      <div class="card" id="f-sw" hidden>
+        <h2>調班申請</h2>
+        <div class="grid2">
+          <div class="field"><label for="sw-from">原本上班的日子</label><input type="date" id="sw-from"></div>
+          <div class="field"><label for="sw-to">改到哪一天上班</label><input type="date" id="sw-to"></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sw-same" style="width:auto" checked> 上下班時間跟原本一樣</label>
+        <div class="grid2" id="sw-times" hidden>
+          <div class="field"><label for="sw-start">上班時間</label><input type="time" id="sw-start" value="08:00"></div>
+          <div class="field"><label for="sw-end">下班時間</label><input type="time" id="sw-end" value="17:00"></div>
+        </div>
+        <div class="field"><label for="sw-reason">事由（選填）</label><input id="sw-reason" maxlength="200"></div>
+        <p class="small muted">核准後，原本那天當作休息、不算缺卡；新的那天當作上班日。提前 2 個工作天以上申請會自動核准。<span id="sw-approver"></span></p>
+        <button class="btn" id="btn-swap">送出調班申請</button>
+        <div class="msg" id="sw-msg"></div>
       </div>
 
       <div class="card" id="f-mk" hidden>
@@ -473,6 +505,34 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     </section>
 
     <!-- 我的 -->
+    <section id="v-board" class="view" hidden>
+      <div class="card">
+        <div class="bdnav"><button id="bd-prev" aria-label="前一天">‹</button><b id="bd-title">載入中…</b><button id="bd-next" aria-label="後一天">›</button><button id="bd-today">今天</button></div>
+        <div class="teamday" id="bd-day"><div class="empty">載入中…</div></div>
+      </div>
+      <div class="card">
+        <h2 style="margin:0" id="bd-month-h">本月出勤</h2>
+        <div class="teambox"><table class="team"><thead id="bd-head"></thead><tbody id="bd-body"></tbody></table></div>
+        <div class="teamlegend"><span class="c w">班</span>上班<span class="c w go">班</span>當天有公出<span class="c lv">假</span>請假（假上＝上午、假下＝下午）<span class="c o">休</span>休息日／例假／國定<span class="c n">·</span>沒有登記</div>
+        <p class="small muted" style="margin:0">點日期可以看那天每個人的出勤。請假只顯示時段，不顯示假別。</p>
+      </div>
+      <div class="card" id="bd-form">
+        <h2 id="bd-form-h">登記公出</h2>
+        <div class="seg" id="bd-type" hidden><button aria-pressed="true" data-t="上班">上班</button><button aria-pressed="false" data-t="公出">公出</button><button aria-pressed="false" data-t="請假">請假</button></div>
+        <div class="field"><label for="bd-date">日期</label><input type="date" id="bd-date"></div>
+        <div class="grid2" id="bd-times">
+          <div class="field"><label for="bd-start" id="bd-start-l">外出時間</label><input type="time" id="bd-start"></div>
+          <div class="field"><label for="bd-end" id="bd-end-l">回來時間</label><input type="time" id="bd-end"></div>
+        </div>
+        <div class="seg" id="bd-part" hidden><button aria-pressed="true" data-p="全天">全天</button><button aria-pressed="false" data-p="上午">上午</button><button aria-pressed="false" data-p="下午">下午</button></div>
+        <div class="field" id="bd-reason-f"><label for="bd-reason">事由（選填，大家都看得到）</label><input id="bd-reason" maxlength="100" placeholder="例如：衛生局開會、家訪"></div>
+        <p class="small muted" id="bd-note">登記後，同事在「出勤」頁會看到你這段時間外出洽公。這裡只是讓大家知道，不會影響打卡。</p>
+        <button class="btn" id="bd-save">登記</button>
+        <div class="msg" id="bd-msg"></div>
+        <div class="view" style="gap:8px" id="bd-mine"></div>
+      </div>
+    </section>
+
     <section id="v-mine" class="view" hidden>
       <div class="field" style="max-width:220px"><label for="my-month">月份</label><input type="month" id="my-month"></div>
       <div class="view" style="gap:10px">
@@ -517,7 +577,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <div class="teamday" id="team-day"><div class="empty">載入中…</div></div>
         <div class="teambox"><table class="team"><thead id="team-head"></thead><tbody id="team-body"></tbody></table></div>
         <div class="teamlegend"><span class="c w">班</span>上班（固定班）<span class="c w">全</span><span class="c w">上</span><span class="c w">下</span>排班：全天／上午班／下午班
-          <span class="c lv">特</span>請假（特上＝上午）<span class="c lv p">事</span>待審核<span class="c o">休</span>休息日／例假／國定</div>
+          <span class="c lv">特</span>請假（特上＝上午）<span class="c lv p">事</span>待審核<span class="c o">休</span>休息日／例假／國定<span class="c o" style="outline:1.5px dashed var(--in);outline-offset:-2px">調</span>調班</div>
         <p class="small muted" style="margin:0">點上面的日期，可以看那天誰上班、誰請假。</p>
       </div>
       </div>
@@ -547,9 +607,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <p class="small muted">遲到：第一次上班卡晚於上班時間（8:01 起算）。範圍外打卡會把院區與訪視地點之間的交通時間算作工作時間：上班「打卡時間－交通」晚於上班時間才算遲到，下班「打卡時間＋交通」早於下班時間才算早退，遲到早退分鐘數都已扣掉交通時間。</p>
       </div>
       <div><h2>假別餘額</h2><div class="tablebox"><table>
-        <thead><tr><th>姓名</th><th>到職日</th><th>特休年度</th><th>特休剩餘</th><th>補休剩餘</th><th>去年補休未休</th><th>事假已請</th><th>病假已請</th></tr></thead>
+        <thead><tr><th>姓名</th><th>到職日</th><th>特休年度</th><th>特休剩餘</th><th>補休剩餘</th><th>去年底補休結算（超過上限，需折算加班費）</th><th>補休目前超過上限</th><th>事假已請</th><th>病假已請</th></tr></thead>
         <tbody id="ad-bal"></tbody></table></div>
-        <p class="small muted">「去年補休未休」依勞基法第 32-1 條應折發工資。特休年度結束未休完的時數，依第 38 條也應發給工資。</p></div>
+        <p class="small muted">補休不分年度，平常可以超過上限；每年 12/31 結算，最多保留 32 小時到隔年（可在設定「補休保留上限小時」修改），超過的時數依勞基法第 32-1 條折發加班費。「補休目前超過上限」是如果年底前沒休掉、到時要折算的時數。特休年度結束未休完的時數，依第 38 條也應發給工資。</p></div>
       </div>
       <div data-pane="person" class="view">
       <div class="view card" id="ad-person" style="gap:16px">
@@ -584,10 +644,11 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
 </div>
 
 <nav class="tabs" id="tabs" hidden><div class="bar">
-  <button data-v="punch" aria-current="true">打卡</button>
+  <button data-v="punch" id="tab-punch" aria-current="true">打卡</button>
   <button data-v="forms" id="tab-forms">申請</button>
   <button data-v="sched" id="tab-sched" hidden>排班</button>
-  <button data-v="mine">我的</button>
+  <button data-v="board" id="tab-board">出勤</button>
+  <button data-v="mine" id="tab-mine">我的</button>
   <button data-v="admin" id="tab-admin" hidden>管理</button>
 </div></nav>
 
@@ -689,12 +750,16 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       : `上班時間 ${p.start}–${p.end}（午休 ${p.lunchStart}–${p.lunchEnd}）`;
     $("tab-admin").hidden = !p.isManager;
     approverText();
+    document.querySelectorAll(".carry-cap").forEach(x => { const cc = boot.settings && boot.settings.compCap; x.textContent = cc === 0 ? "全部保留" : `最多保留 ${cc === undefined ? 32 : cc} 小時`; });
+    $("sw-approver").textContent = boot.approver === "你自己" ? "送出後直接核准。" : boot.approver ? `送出後由 ${boot.approver} 審核。` : "";
     const oa = boot.otApprover || boot.approver;
     $("ot-approver").textContent = oa === "你自己" ? "送出後直接核准。" : oa ? `送出後由 ${oa} 審核。` : "";
     if (boot.isReviewer && !p.isManager) $("v-forms").prepend($("rv-card"));   // 不是主管的審核人：在「申請」頁審核
     setBadge(boot.pendingCount || 0);
     $("sc-ed-kind").innerHTML = boot.leaveKinds.filter(k => k !== "喪假").map(k => `<option>${esc(k)}</option>`).join("");
     $("tab-sched").hidden = !p.isShift;
+    if (p.noPunch) ["tab-punch","tab-forms","tab-sched","tab-mine","tab-admin"].forEach(id => $(id).hidden = true);
+    setupBoardForm();
     $("lv-kind").innerHTML = boot.leaveKinds.map(k => `<option>${esc(k)}</option>`).join("");
     const groups = {};
     Object.entries(boot.mourning || {}).forEach(([rel, d]) => (groups[d] = groups[d] || []).push(rel));
@@ -732,13 +797,15 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   // ---- 分頁 ----
   document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => show(b.dataset.v));
   function show(v) {
+    if (boot.profile.noPunch) v = "board";   // 不打卡的帳號：只有出勤頁
     if (v === "admin" && !boot.profile.isManager) v = "punch";
     if (v === "sched" && !boot.profile.isShift) v = "punch";
-    ["punch","forms","sched","mine","admin"].forEach(x => $("v-"+x).hidden = x !== v);
+    ["punch","forms","sched","board","mine","admin"].forEach(x => $("v-"+x).hidden = x !== v);
     if (v === "punch") { startGps(); keepAwake(); } else { stopGps(); releaseAwake(); }
     document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v));
     store.set("pt_tab", v); store.set("pt_tab_at", String(Date.now()));
     if (v === "mine") loadMine();
+    if (v === "board") loadBoard(bd.sel ? bd.sel.slice(0, 7) : todayStr().slice(0, 7));
     if (v === "admin") { if (!adPane) showPane(defaultPane()); loadAdmin(); loadReview(); }
     if (v === "forms") { loadMyReq(); if (boot.isReviewer && !boot.profile.isManager) loadReview(); }
     if (v === "sched") loadSched(sched ? sched.month : todayStr().slice(0, 7));
@@ -757,9 +824,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       <span class="small muted">共 ${a.days} 天，已休 ${a.usedHours} 小時。${md(a.start)}–${md(addDays(a.end,-1))} 有效</span>${meter(a.usedHours, a.totalHours)}</div>`;
     else h += `<div class="item"><span class="small muted">特休</span><span class="big">0<small> 小時</small></span>
       <span class="small muted">${a && a.nextStart ? `${roc(a.nextStart)}起有 3 天` : "請管理者在名單填寫到職日"}</span></div>`;
-    h += `<div class="item"><span class="small muted">補休（${c.year} 年）</span>
+    h += `<div class="item"><span class="small muted">補休</span>
       <span class="big">${c.remainingHours}<small> 小時</small></span>
-      <span class="small muted">加班 ${c.earnedHours} 小時，已休 ${c.usedHours} 小時。${c.year}/12/31 到期</span>${meter(c.usedHours, c.earnedHours)}</div>`;
+      <span class="small muted">不分年度${c.cap ? `；12/31 結算時最多保留 ${c.cap} 小時到明年${c.overCap ? `，<b>目前多出 ${c.overCap} 小時</b>，年底前沒休完會折算加班費` : ""}` : ""}</span></div>`;
     $("bal-forms").innerHTML = h;
     Object.entries(b.limits).forEach(([k, l]) => {
       h += `<div class="item"><span class="small muted">${esc(k)}（年上限 ${l.days} 天）</span>
@@ -768,7 +835,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     (b.mourning || []).forEach(m => {
       h += `<div class="item"><span class="small muted">喪假（${esc(m.relation)}，${md(m.deathDate)} 過世）</span>
         <span class="big">${m.remainingHours}<small> 小時可請（${hd(m.remainingHours, per)}）</small></span>
-        <span class="small muted">共 ${m.days} 天，已請 ${m.usedHours} 小時</span>${meter(m.usedHours, m.quotaHours)}</div>`;
+        <span class="small muted">共 ${m.days} 天，已請 ${m.usedHours} 小時${m.deadline ? (m.expired ? `・已於 ${md(m.deadline)} 到期` : `・${md(m.deadline)} 前要請完`) : ""}</span>${meter(m.usedHours, m.quotaHours)}</div>`;
     });
     renderMyBal(b);
   }
@@ -805,12 +872,15 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const a = b.annual, c = b.comp, per = b.dayHours;
     const card = (k, title, big, sub) => `<button class="item" data-k="${esc(k)}" aria-pressed="${recKey === k}"><span class="small muted">${title}</span><span class="big">${big}</span><span class="small muted">${sub}</span></button>`;
     let h = "";
-    h += a && !a.none ? card("特休", "特休", `${a.remainingHours}<small> 小時</small>`, `剩 ${hd(a.remainingHours, per)}・${md(addDays(a.end, -1))} 到期`)
+    const ent = b.ent && b.ent.partTime && !b.ent.sameDays ? `兼職依比例 ${Math.round(b.ent.ratio * 100)}%・` : `剩 ${hd(a && a.remainingHours || 0, per)}・`;
+    h += a && !a.none ? card("特休", "特休", `${a.remainingHours}<small> 小時</small>`, `${ent}${md(addDays(a.end, -1))} 到期`)
       : card("特休", "特休", `0<small> 小時</small>`, a && a.nextStart ? `${roc(a.nextStart)}起有 3 天` : "尚未有特休");
-    h += card("補休", "補休", `${c.remainingHours}<small> 小時</small>`, `剩餘・12/31 到期`);
+    h += card("補休", "補休", `${c.remainingHours}<small> 小時</small>`, c.cap ? (c.overCap ? `年底超過 ${c.cap}h 的 ${c.overCap}h 折算加班費` : `不分年度・年底保留 ${c.cap}h`) : "剩餘・不分年度");
     h += card("加班", "加班", `${c.earnedHours}<small> 小時</small>`, `${c.year} 年已核准`);
-    Object.entries(b.limits).forEach(([k, l]) => { h += card(k, k, `${l.used}<small> 小時</small>`, `今年已請・上限 ${l.days} 天`); });
-    if ((b.mourning || []).length) h += card("喪假", "喪假", `${b.mourning.reduce((n, m) => n + m.remainingHours, 0)}<small> 小時</small>`, "可請");
+    Object.entries(b.limits).forEach(([k, l]) => { h += card(k, k, `${l.used}<small> 小時</small>`, `今年已請・上限 ${b.ent && b.ent.partTime && !b.ent.sameDays ? l.hours + " 小時" : l.days + " 天"}`); });
+    const mOpen = (b.mourning || []).filter(m => !m.expired && m.remainingHours > 0);
+    if ((b.mourning || []).length) h += card("喪假", "喪假", `${Math.round(mOpen.reduce((n, m) => n + m.remainingHours, 0) * 100) / 100}<small> 小時</small>`,
+      mOpen.length ? (mOpen.some(m => m.deadline) ? `${mOpen.filter(m => m.deadline).map(m => md(m.deadline)).join("、")} 前要請完` : "可請") : "已請完或已過期限");
     $("bal-mine").innerHTML = h;
     $("bal-mine").querySelectorAll("button.item").forEach(x => x.onclick = () => openRecords(x.dataset.k));
   }
@@ -1488,10 +1558,24 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   const segPick = (sel, b) => document.querySelectorAll(sel + " button").forEach(x => x.setAttribute("aria-pressed", x === b));
   document.querySelectorAll("#form-seg button").forEach(b => b.onclick = () => {
     segPick("#form-seg", b);
-    ["leave","ot","mk"].forEach(f => $("f-"+f).hidden = f !== b.dataset.f);
+    ["leave","ot","sw","mk"].forEach(f => $("f-"+f).hidden = f !== b.dataset.f);
   });
   document.querySelectorAll("#mk-type button").forEach(b => b.onclick = () => segPick("#mk-type", b));
   const warnText = (base, w) => w && w.length ? base + "\n提醒：" + w.join("；") : base;
+
+  // ---- 調班 ----
+  $("sw-same").onchange = () => { $("sw-times").hidden = $("sw-same").checked; };
+  $("btn-swap").onclick = async () => {
+    $("btn-swap").disabled = true; msg("sw-msg", "送出中…");
+    try {
+      const same = $("sw-same").checked;
+      const r = await api("swap", { from: $("sw-from").value, to: $("sw-to").value, start: same ? "" : $("sw-start").value, end: same ? "" : $("sw-end").value, reason: $("sw-reason").value });
+      const t = `${md(r.record.from)} 的班改到 ${md(r.record.to)}（${r.record.start}–${r.record.end}）`;
+      msg("sw-msg", r.autoApproved ? `${t}，提前申請已自動核准` : r.approved ? `${t}，已核准` : `${t}，已送出，等待${r.approver ? " " + r.approver + " " : "審核人"}審核`, "ok");
+      $("sw-reason").value = ""; pre.month = null; loadMyReq();
+    } catch (e) { msg("sw-msg", e.message, "err"); }
+    finally { $("btn-swap").disabled = false; }
+  };
 
   $("btn-makeup").onclick = async () => {
     const type = document.querySelector('#mk-type button[aria-pressed="true"]').dataset.v;
@@ -1517,11 +1601,14 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   function mournHint() {
     const rel = $("lv-rel").value, dd = $("lv-death").value;
     if (!rel) return "請先選擇過世親屬與你的關係，系統會帶出可請天數。<br>喪假工資照給，可以依習俗分次請，每次登記實際要休的日期即可。";
-    const days = boot.mourning[rel], per = (boot.balances && boot.balances.dayHours) || 8;
+    const days = boot.mourning[rel], per = (boot.balances && (boot.balances.entitleHours || boot.balances.dayHours)) || 8;
+    const lim = 0;   // 喪假不設請假期限
+    const dl = dd && lim > 0 ? addDays(dd, lim) : "";
     const ev = dd && (boot.balances.mourning || []).find(m => m.relation === rel && m.deathDate === dd);
     const used = ev ? ev.usedHours : 0, quota = days * per, left = Math.round((quota - used) * 100) / 100;
     return `<b>${esc(rel)}</b>過世可請 <b>${days} 天</b>（${quota} 小時），工資照給。` +
-      (dd ? `<br>這次已請 ${used} 小時，<b>還可以請 ${left} 小時（${hd(left, per)}）</b>。` : "<br>填上過世日期後，會顯示這次已請和剩下的時數。") +
+      (dd ? `<br>這次已請 ${used} 小時，<b>還可以請 ${left} 小時（${hd(left, per)}）</b>。` : "<br>填上過世日期後，會顯示這次已請、剩下的時數和請假期限。") +
+      (dl ? (dl < todayStr() ? `<br><b style="color:var(--bad)">已超過請假期限（${roc(dl)}），不能再請喪假。</b>` : `<br>請假期限：<b>${roc(dl)}</b> 前要請完（過世後 ${lim} 天內）。`) : "") +
       "<br>可以依習俗分次請，每次登記實際要休的日期即可。";
   }
   // 所有請假（含補休）由「審核人」審；加班由「加班審核人」審（在加班表單另外顯示）
@@ -1585,13 +1672,18 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   }
   const stamp = x => String(x.loggedAt || "");
   const reviewLine = g => g.reviewer || g.reviewNote ? `<div class="meta">${g.reviewer ? esc(g.reviewer) + " " : ""}${g.reviewedAt ? esc(g.reviewedAt.slice(5, 16).replace("-", "/")) : ""}${g.reviewNote ? "：" + esc(g.reviewNote) : ""}</div>` : "";
+  const swWhen = w => `${roc(w.from)} → ${roc(w.to)}　${esc(w.start)}–${esc(w.end)}`;
   const otWhen = o => `${roc(o.date)}　${esc(o.start)}–${esc(o.end)}　共 ${o.hours} 小時`;
   async function loadMyReq() {
     try {
       const r = await api("myLeaves");
-      const items = r.leaves.map(g => ({ t: "lv", at: stamp(g), g })).concat((r.overtime || []).map(o => ({ t: "ot", at: stamp(o), g: o })))
+      const items = r.leaves.map(g => ({ t: "lv", at: stamp(g), g })).concat((r.overtime || []).map(o => ({ t: "ot", at: stamp(o), g: o })), (r.swaps || []).map(w => ({ t: "sw", at: stamp(w), g: w })))
         .sort((a, b) => b.at.localeCompare(a.at));
-      $("my-req").innerHTML = items.length ? items.map(({ t, g }) => t === "lv" ? `<div class="req">
+      $("my-req").innerHTML = items.length ? items.map(({ t, g }) => t === "sw" ? `<div class="req">
+        <div class="top"><b>調班</b>${stTag(g.status)}</div>
+        <div class="meta">${swWhen(g)}${g.reason ? "　" + esc(g.reason) : ""}</div>${reviewLine(g)}
+        ${g.status === "待審核" ? `<div class="acts"><button class="btn ghost" data-cancel-sw="${esc(g.id)}">撤回</button></div>` : ""}
+      </div>` : t === "lv" ? `<div class="req">
         <div class="top"><b>${esc(g.kind)}${g.relation ? "・" + esc(g.relation) : ""}</b>${stTag(g.status)}${g.source === "排班" ? '<span class="tag">排班</span>' : ""}</div>
         <div class="meta">${reqWhen(g)}${g.reason ? "　" + esc(g.reason) : ""}</div>${reviewLine(g)}
         ${g.status === "待審核" && g.source !== "排班" ? `<div class="acts"><button class="btn ghost" data-cancel="${esc(g.group)}">撤回</button></div>` : ""}
@@ -1599,13 +1691,13 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <div class="top"><b>加班</b>${stTag(g.status)}</div>
         <div class="meta">${otWhen(g)}${g.reason ? "　" + esc(g.reason) : ""}</div>${reviewLine(g)}
         ${g.status === "待審核" ? `<div class="acts"><button class="btn ghost" data-cancel-ot="${esc(g.id)}">撤回</button></div>` : ""}
-      </div>`).join("") : '<div class="empty">最近沒有請假或加班申請。</div>';
-      $("my-req").querySelectorAll("[data-cancel],[data-cancel-ot]").forEach(b => b.onclick = async () => {
+      </div>`).join("") : '<div class="empty">最近沒有請假、加班或調班申請。</div>';
+      $("my-req").querySelectorAll("[data-cancel],[data-cancel-ot],[data-cancel-sw]").forEach(b => b.onclick = async () => {
         if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "再按一次確認撤回"; return; }
         b.disabled = true;
         try {
-          const x = b.dataset.cancelOt ? await api("cancelOvertime", { id: b.dataset.cancelOt }) : await api("cancelLeave", { group: b.dataset.cancel });
-          renderBalances(x.balances); loadMyReq();
+          const x = b.dataset.cancelSw ? await api("cancelSwap", { id: b.dataset.cancelSw }) : b.dataset.cancelOt ? await api("cancelOvertime", { id: b.dataset.cancelOt }) : await api("cancelLeave", { group: b.dataset.cancel });
+          if (x.balances) renderBalances(x.balances); loadMyReq();
         } catch (e) { b.textContent = e.message; }
       });
     } catch (e) { $("my-req").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
@@ -1627,7 +1719,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <div class="meta">${reqWhen(g)}${g.reason ? "　" + esc(g.reason) : ""}</div>${line(g)}</div>` }))
       .concat(rv.overtime.map(o => ({ at: String(o.reviewedAt || ""), auto: isAuto(o), html: `<div class="req">
         <div class="top"><b>${esc(o.name)}</b><span class="tag ot">加班</span>${stTag(o.status)}</div>
-        <div class="meta">${otWhen(o)}${o.reason ? "　" + esc(o.reason) : ""}</div>${line(o)}</div>` })))
+        <div class="meta">${otWhen(o)}${o.reason ? "　" + esc(o.reason) : ""}</div>${line(o)}</div>` })), (rv.swaps || []).map(w => ({ at: String(w.reviewedAt || ""), auto: isAuto(w), html: `<div class="req">
+        <div class="top"><b>${esc(w.name)}</b><span class="tag sw">調班</span>${stTag(w.status)}</div>
+        <div class="meta">${swWhen(w)}${w.reason ? "　" + esc(w.reason) : ""}</div>${line(w)}</div>` })))
       .sort((a, b) => b.at.localeCompare(a.at));
     const man = items.filter(x => !x.auto), aut = items.filter(x => x.auto);
     $("rv-n2").textContent = items.length; $("rv-nm").textContent = man.length; $("rv-na").textContent = aut.length;
@@ -1635,9 +1729,10 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     $("rv-done").innerHTML = (show2.length ? show2.map(x => x.html).join("") : `<div class="empty">最近 1 年沒有${rvDone === "auto" ? "自動核准" : "手動審核"}的單子。</div>`) +
       `<p class="small muted" style="margin:0">${rvDone === "auto" ? "最近 1 年內系統自動核准（特休、補休提前申請），或審核人是本人、送出即核准的單子。" : "最近 1 年內由審核人按下核准或駁回的單子。"}</p>`;
   }
-  function renderReview(list, ots, reviewed) {
-    ots = ots || [];
-    const n = list.length + ots.length;
+  let rvSwaps = [];
+  function renderReview(list, ots, reviewed, swaps) {
+    ots = ots || []; rvSwaps = swaps || [];
+    const n = list.length + ots.length + rvSwaps.length;
     setBadge(n);
     $("rv-card").hidden = !n && !boot.isReviewer && !boot.profile.isManager;
     $("rv-n1").textContent = n;
@@ -1654,22 +1749,26 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <div class="top"><b>${esc(o.name)}</b><span class="tag ot">加班</span></div>
         <div class="meta">${otWhen(o)}</div>
         <div class="meta">${o.reason ? "事由：" + esc(o.reason) + "　" : ""}${o.balances ? "（目前補休剩 " + o.balances.comp.remainingHours + " h，核准後加 " + o.hours + " h）　" : ""}送出 ${esc(String(o.loggedAt || "").slice(5, 16).replace("-", "/"))}</div>
-        ${acts("ot", o.id)}</div>` })))
+        ${acts("ot", o.id)}</div>` })), rvSwaps.map(w => ({ at: stamp(w), html: `<div class="req">
+        <div class="top"><b>${esc(w.name)}</b><span class="tag sw">調班</span></div>
+        <div class="meta">${swWhen(w)}</div>
+        <div class="meta">${w.reason ? "事由：" + esc(w.reason) + "　" : ""}送出 ${esc(String(w.loggedAt || "").slice(5, 16).replace("-", "/"))}</div>
+        ${acts("sw", w.id)}</div>` })))
       .sort((a, b) => a.at.localeCompare(b.at));
-    $("rv-list").innerHTML = items.length ? items.map(x => x.html).join("") : '<div class="empty">目前沒有要審核的請假或加班。</div>';
+    $("rv-list").innerHTML = items.length ? items.map(x => x.html).join("") : '<div class="empty">目前沒有要審核的請假、加班或調班。</div>';
     $("rv-list").querySelectorAll("[data-rv]").forEach(b => b.onclick = async () => {
       const g = b.dataset.g, k = b.dataset.k, note = $("rv-list").querySelector(`[data-note="${CSS.escape(k + ":" + g)}"]`).value;
       if (b.dataset.rv === "reject" && b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "確認駁回"; return; }
       b.closest(".acts").querySelectorAll("button").forEach(x => x.disabled = true);
       try {
-        const r = k === "ot" ? await api("reviewOvertime", { id: g, decision: b.dataset.rv, note }) : await api("reviewLeave", { group: g, decision: b.dataset.rv, note });
-        renderReview(r.pending, r.overtime, r.reviewed); if (!$("v-admin").hidden) loadAdmin();
+        const r = k === "sw" ? await api("reviewSwap", { id: g, decision: b.dataset.rv, note }) : k === "ot" ? await api("reviewOvertime", { id: g, decision: b.dataset.rv, note }) : await api("reviewLeave", { group: g, decision: b.dataset.rv, note });
+        renderReview(r.pending, r.overtime, r.reviewed, r.swaps); if (!$("v-admin").hidden) loadAdmin();
       } catch (e) { b.textContent = e.message; }
     });
   }
   async function loadReview() {
     if (!boot.isReviewer) return;
-    try { const r = await api("pendingLeaves"); renderReview(r.pending, r.overtime, r.reviewed); }
+    try { const r = await api("pendingLeaves"); renderReview(r.pending, r.overtime, r.reviewed, r.swaps); }
     catch (e) { $("rv-card").hidden = false; $("rv-list").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
 
@@ -1680,7 +1779,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       $("ot-reason").value = "";
       renderBalances(r.balances);
       records = null; pre.month = pre.records = null; loadMyReq();
-      msg("ot-msg", warnText(r.approved ? `已登記加班 ${r.record.hours} 小時並核准，補休剩 ${r.balances.comp.remainingHours} 小時`
+      const oc = r.balances.comp;
+      msg("ot-msg", warnText(r.approved ? `已登記加班 ${r.record.hours} 小時並核准，補休剩 ${oc.remainingHours} 小時${oc.overCap ? `（年底結算只保留 ${oc.cap} 小時，多的 ${oc.overCap} 小時年底前沒休完會折算加班費）` : ""}`
         : `已送出加班 ${r.record.hours} 小時，等待${r.approver ? " " + r.approver + " " : "主管"}審核，核准後計入補休`, r.warnings), r.warnings.length ? "warn" : "ok");
     } catch (e) { msg("ot-msg", e.message, "err"); }
     finally { $("btn-ot").disabled = false; }
@@ -1918,6 +2018,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       let [label, cls] = STATUS(d);
       const dd = +d.date.slice(8);
       let times = d.in || d.out ? `<span class="tm">${esc((d.in || "--").replace("次日 ", ""))}<br>${esc((d.out || "--").replace("次日 ", ""))}</span>` : "";
+      if (d.swap === "in") times += `<span class="lbs"><i class="lb sw">調入</i></span>`;
       // 有請假的日子：一種假 → 直接顯示假別＋時段；多種假或已過的半天假 → 用小標籤（特上、補下…），虛線＝待審核
       const lv = r.leaves.filter(l => l.date === d.date && l.status !== "駁回" && l.status !== "取消" && l.start && l.end);   // 沒填時段的是餘額調整，不算請假
       let pendCls = "";
@@ -2054,6 +2155,123 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     return ["review", "team", "report", "person"].indexOf(v) >= 0 ? v : "team";
   }
 
+  // ---- 出勤看板（所有人） ----
+  const bd = { month: "", data: null, sel: "", type: "公出", part: "全天" };
+  const partTxt = l => l.part === "上" ? "上午" : l.part === "下" ? "下午" : l.part ? l.part : "全天";
+  function boardCell(c) {
+    const go = c.out && c.out.length ? " go" : "";
+    if (c.lv && c.lv.length) {
+      const fullLv = c.lv.reduce((a, l) => a + l.hours, 0) >= 7.99 || c.lv.some(l => !l.part);
+      const t = fullLv ? "假" : c.lv.length > 1 ? "假" : "假" + c.lv[0].part;
+      return `<span class="c lv${go}">${esc(t.length > 3 ? "假" : t)}</span>`;
+    }
+    if (c.w) return `<span class="c w${go}">${esc(c.code || "班")}</span>`;
+    if (c.k === "未回報") return `<span class="c n">·</span>`;
+    return `<span class="c o">${esc(OFF[c.k] || "休")}</span>`;
+  }
+  function renderBoardDay() {
+    const b = bd.data; if (!b) return;
+    const i = b.days.findIndex(d => d.date === bd.sel); if (i < 0) return;
+    const d = b.days[i], isToday = d.date === b.today, nowT = b.nowTime || "";
+    const outs = [], work = [], leave = [], off = [], none = [];
+    b.people.forEach(p => {
+      const c = p.cells[i];
+      (c.out || []).forEach(o => {
+        const live = isToday && nowT >= o.start && nowT < o.end;
+        outs.push(`<span class="pp go">${esc(p.name)}<small>${esc(o.start)}–${esc(o.end)}${o.reason ? "・" + esc(o.reason) : ""}</small>${live ? '<span class="tg go">公出中</span>' : ""}</span>`);
+      });
+      (c.lv || []).forEach(l => leave.push(`<span class="pp lv">${esc(p.name)}<small>${partTxt(l)}</small></span>`));
+      const fullLv = c.lv && (c.lv.reduce((a, l) => a + l.hours, 0) >= 7.99 || c.lv.some(l => !l.part));
+      if (c.w && !fullLv) {
+        let t = c.t || "";
+        if (t && c.lv) { const [ws, we] = t.split("–"); c.lv.forEach(l => { if (l.part === "上") t = `${l.end === "12:00" ? "13:00" : l.end}–${we}`; else if (l.part === "下") t = `${ws}–${l.start === "13:00" ? "12:00" : l.start}`; }); }
+        let tag = "";
+        if (c.out) tag = '<span class="tg go">有公出</span>';
+        if (isToday && !c.self) {
+          if (c.now === "out") tag += '<span class="tg">已下班</span>';
+          else if (!c.now && !c.out && t && nowT > t.split("–")[0]) tag += '<span class="tg">還沒打卡</span>';
+        }
+        work.push(`<span class="pp">${esc(p.name)}${t ? `<small>${esc(t)}</small>` : ""}${tag}</span>`);
+      } else if (!c.w && c.k === "未回報") none.push(`<span class="pp">${esc(p.name)}</span>`);
+      else if (!c.w && !c.lv) off.push(`<span class="pp">${esc(p.name)}</span>`);
+    });
+    const wd = TWD[new Date(d.date + "T00:00:00").getDay()];
+    $("bd-title").textContent = `${roc(d.date)}${roc(d.date).includes(wd) ? "" : `（${wd}）`}${isToday ? "・今天" : ""}${d.name ? "・" + d.name : ""}`;
+    const grp = (t, a, e) => `<div class="grp"><h3>${t}（${a.length}）</h3><div class="ppl">${a.length ? a.join("") : `<span class="small muted">${e}</span>`}</div></div>`;
+    $("bd-day").innerHTML = (outs.length ? grp("公出", outs, "") : "") + grp("上班", work, "沒有人上班") + grp("請假", leave, "沒有人請假") +
+      (off.length ? grp("休息", off, "") : "") + (none.length ? grp("沒有登記", none, "") : "");
+    document.querySelectorAll("#bd-head th[data-i], #bd-body td[data-i]").forEach(x => x.classList.toggle("sel", x.dataset.i == i));
+    $("bd-today").hidden = isToday;
+  }
+  function renderBoardMine(list) {
+    $("bd-mine").innerHTML = (list || []).length ? `<h3 class="small muted" style="margin:6px 0 0">我登記的（今天以後）</h3>` + list.map(n => `<div class="req">
+      <div class="top"><b>${esc(n.type)}</b><span class="small muted">${roc(n.date)}　${n.type === "請假" ? (n.start ? (n.end <= "13:00" ? "上午" : "下午") : "全天") : n.start ? esc(n.start) + "–" + esc(n.end) : ""}</span></div>
+      ${n.reason ? `<div class="meta">${esc(n.reason)}</div>` : ""}
+      <div class="acts"><button class="btn ghost" data-del-note="${esc(n.id)}">刪除</button></div></div>`).join("") : "";
+    $("bd-mine").querySelectorAll("[data-del-note]").forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { const r = await api("cancelNote", { id: b.dataset.delNote }); renderBoardMine(r.mine); loadBoard(bd.month, true); }
+      catch (e) { msg("bd-msg", e.message, "err"); b.disabled = false; }
+    });
+  }
+  async function loadBoard(month, keep) {
+    if (!keep && bd.data && bd.month === month) { renderBoardDay(); }
+    try {
+      const b = await api("board", { month });
+      bd.data = b; bd.month = b.month;
+      if (!b.days.some(d => d.date === bd.sel)) bd.sel = b.days.some(d => d.date === b.today) ? b.today : b.days[0].date;
+      $("bd-month-h").textContent = `${+b.month.slice(0, 4) - 1911} 年 ${+b.month.slice(5)} 月出勤`;
+      $("bd-head").innerHTML = `<tr><th class="nm"></th>${b.days.map((d, i) => { const w = new Date(d.date + "T00:00:00").getDay();
+        return `<th data-i="${i}" class="${d.holiday ? "hol" : w === 0 || w === 6 ? "we" : ""}" title="${esc(d.name)}">${+d.date.slice(8)}<small>${TWD[w]}</small></th>`; }).join("")}</tr>`;
+      $("bd-body").innerHTML = b.people.map(p => `<tr><td class="nm">${esc(p.name)}</td>${p.cells.map((c, i) => `<td data-i="${i}">${boardCell(c)}</td>`).join("")}</tr>`).join("");
+      document.querySelectorAll("#bd-head th[data-i], #bd-body td[data-i]").forEach(x => x.onclick = () => { bd.sel = b.days[+x.dataset.i].date; renderBoardDay(); });
+      renderBoardDay(); renderBoardMine(b.mine);
+      const th = $("bd-head").querySelector("th.sel"); if (th && !keep) th.scrollIntoView({ block: "nearest", inline: "center" });
+    } catch (e) { $("bd-day").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  function moveBoardDay(n) {
+    if (!bd.sel) return;
+    const d = new Date(bd.sel + "T00:00:00"); d.setDate(d.getDate() + n);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    bd.sel = k;
+    if (k.slice(0, 7) !== bd.month) loadBoard(k.slice(0, 7)); else renderBoardDay();
+  }
+  $("bd-prev").onclick = () => moveBoardDay(-1);
+  $("bd-next").onclick = () => moveBoardDay(1);
+  $("bd-today").onclick = () => { const t = todayStr(); bd.sel = t; if (t.slice(0, 7) !== bd.month) loadBoard(t.slice(0, 7)); else renderBoardDay(); };
+  function syncBoardForm() {
+    const t = bd.type;
+    $("bd-type").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+    $("bd-times").hidden = t === "請假"; $("bd-part").hidden = t !== "請假"; $("bd-reason-f").hidden = t !== "公出";
+    $("bd-start-l").textContent = t === "公出" ? "外出時間" : "上班時間（選填）";
+    $("bd-end-l").textContent = t === "公出" ? "回來時間" : "下班時間（選填）";
+    $("bd-note").textContent = t === "公出" ? (boot.profile.noPunch ? "同事在「出勤」頁會看到你這段時間外出洽公。" : "登記後，同事在「出勤」頁會看到你這段時間外出洽公。這裡只是讓大家知道，不會影響打卡。")
+      : t === "上班" ? "讓同事知道你這天有進辦公室。" : "同事只會看到你「請假」和時段，不會看到原因。";
+    $("bd-save").textContent = "登記" + t;
+  }
+  function setupBoardForm() {
+    const np = !!boot.profile.noPunch;
+    bd.type = np ? "上班" : "公出";
+    $("bd-type").hidden = !np;
+    $("bd-form-h").textContent = np ? "登記我的出勤" : "登記公出";
+    $("bd-date").value = todayStr();
+    syncBoardForm();
+  }
+  $("bd-type").querySelectorAll("button").forEach(b => b.onclick = () => { bd.type = b.dataset.t; syncBoardForm(); });
+  $("bd-part").querySelectorAll("button").forEach(b => b.onclick = () => { bd.part = b.dataset.p; $("bd-part").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("bd-save").onclick = async () => {
+    $("bd-save").disabled = true; msg("bd-msg", "登記中…");
+    try {
+      const r = await api("note", { date: $("bd-date").value, type: bd.type, start: $("bd-start").value, end: $("bd-end").value, part: bd.part, reason: $("bd-reason").value });
+      const rc = r.record, when = rc.type === "請假" ? (rc.start ? (rc.end <= "13:00" ? " 上午" : " 下午") : " 全天") : rc.start ? " " + rc.start + "–" + rc.end : "";
+      msg("bd-msg", `已登記 ${md(rc.date)} ${rc.type}${when}`, "ok");
+      $("bd-reason").value = ""; $("bd-start").value = $("bd-end").value = "";
+      renderBoardMine(r.mine);
+      bd.sel = r.record.date; loadBoard(r.record.date.slice(0, 7), true);
+    } catch (e) { msg("bd-msg", e.message, "err"); }
+    finally { $("bd-save").disabled = false; }
+  };
+
   // ---- 全員班表 ----
   let team = null, teamSel = "";
   const TWD = "日一二三四五六";
@@ -2064,7 +2282,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       const p = c.lv.every(l => l.status === "待審核") ? " p" : "";
       return `<span class="c lv${p}">${esc(kinds.length > 1 ? kinds.map(k => k[0]).join("") : kinds[0])}</span>`;
     }
-    if (c.w) return `<span class="c w">${esc(c.code)}</span>`;
+    if (c.swap === "out") return `<span class="c o sw" title="調到 ${esc(c.swapWith)}">調</span>`;
+    if (c.w) return `<span class="c w${c.swap === "in" ? " sw" : ""}"${c.swap === "in" ? ` title="從 ${esc(c.swapWith)} 調過來"` : ""}>${esc(c.code)}</span>`;
     return `<span class="c ${c.k === "未排班" ? "n" : "o"}">${esc(OFF[c.k] || "休")}</span>`;
   }
   function renderTeamDay() {
@@ -2080,10 +2299,10 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         // 請半天假：只列實際在班的時段
         let t = c.t; const [ws, we] = String(c.t).split("–");
         (c.lv || []).forEach(l => { if (l.part === "上") t = `${l.end === "12:00" ? "13:00" : l.end}–${we}`; else if (l.part === "下") t = `${ws}–${l.start === "13:00" ? "12:00" : l.start}`; else if (l.part) t += `（請 ${l.part}）`; });
-        work.push(`<span class="pp">${esc(p.name)}<small>${esc(t)}</small></span>`);
+        work.push(`<span class="pp">${esc(p.name)}<small>${esc(t)}${c.swap === "in" ? "・調班" : ""}</small></span>`);
       }
       else if (!c.w && c.k === "未排班") none.push(`<span class="pp">${esc(p.name)}</span>`);
-      else if (!c.w) off.push(`<span class="pp">${esc(p.name)}</span>`);
+      else if (!c.w) off.push(`<span class="pp">${esc(p.name)}${c.swap === "out" ? "<small>調班</small>" : ""}</span>`);
     });
     const wd = TWD[new Date(d.date + "T00:00:00").getDay()];
     const grp = (t, a, e) => `<div class="grp"><h3>${t}（${a.length}）</h3><div class="ppl">${a.length ? a.join("") : `<span class="small muted">${e}</span>`}</div></div>`;
@@ -2123,8 +2342,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         return `<tr><td>${esc(x.name)}</td><td class="t">${esc(x.hire || "未填")}${x.seniority ? `<br><span class="small muted">年資起算 ${esc(x.seniority)}</span>` : ""}</td>
           <td>${a && !a.none ? `${esc(a.seniority)}（${a.days} 天）` : '<span class="muted">未滿 6 個月或未填到職日</span>'}</td>
           <td class="n">${a && !a.none ? `${a.remainingHours} h` : "—"}</td><td class="n">${b.comp.remainingHours} h</td>
-          <td class="n">${b.comp.prevYearUnpaid ? `<span class="alert">${b.comp.prevYearUnpaid} h</span>` : 0}</td>
-          <td class="n">${b.used["事假"]||0} h</td><td class="n">${b.used["病假"]||0} h</td></tr>`; }).join("") || empty(8, "—");
+          <td class="n">${b.comp.prevYearUnpaid ? `<span class="alert">${b.comp.prevYearUnpaid} h</span>` : 0}</td><td class="n">${b.comp.overCap ? `${b.comp.overCap} h` : 0}</td>
+          <td class="n">${b.used["事假"]||0} h</td><td class="n">${b.used["病假"]||0} h</td></tr>`; }).join("") || empty(9, "—");
 
       const keep = r.rows[adIdx] && adAccount === r.rows[adIdx].account;
       if (!keep) { const k = r.rows.findIndex(x => x.account === adAccount); adIdx = k >= 0 ? k : Math.max(0, r.rows.findIndex(x => x.days.length > 0)); }
@@ -2260,10 +2479,10 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   $("btn-csv").onclick = () => {
     if (!lastReport) return;
     const q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
-    const head = ["姓名","院區","應出勤日","準時日","遲到次數","遲到分鐘","早退次數","請假次數","請假時數","缺卡次數","範圍外次數","範圍外符合","範圍外不符","補登次數","加班時數","特休剩餘時數","補休剩餘時數","去年補休未休時數"];
+    const head = ["姓名","院區","應出勤日","準時日","遲到次數","遲到分鐘","早退次數","請假次數","請假時數","缺卡次數","範圍外次數","範圍外符合","範圍外不符","補登次數","加班時數","特休剩餘時數","補休剩餘時數","去年底補休結算折算加班費時數","補休目前超過上限時數"];
     const lines = [head.map(q).join(",")].concat(lastReport.rows.map(x => { const s = x.summary, b = x.balances;
       return [x.name,x.site,s.workdays,s.onTime,s.late,s.lateMin,s.early,s.leaveCount,s.leaveHours,s.missing,s.outside,s.outsideOk,s.outsideBad,s.makeup,x.otHours,
-        b.annual && !b.annual.none ? b.annual.remainingHours : "", b.comp.remainingHours, b.comp.prevYearUnpaid].map(q).join(","); }));
+        b.annual && !b.annual.none ? b.annual.remainingHours : "", b.comp.remainingHours, b.comp.prevYearUnpaid, b.comp.overCap].map(q).join(","); }));
     const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `出勤月報_${lastReport.month}.csv`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
