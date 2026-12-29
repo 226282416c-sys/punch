@@ -796,10 +796,11 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const m = todayStr().slice(0, 7);
     if (!pre.month || Date.now() - pre.month.at > FRESH_MS) pre.month = { m, at: Date.now(), p: api("myMonth", { month: m }).catch(() => null) };
     if (!pre.records || Date.now() - pre.records.at > FRESH_MS) pre.records = { at: Date.now(), p: api("myRecords").catch(() => null) };
+    if (!pre.board || Date.now() - pre.board.at > FRESH_MS) pre.board = { m, at: Date.now(), p: api("board", { month: m }).catch(() => null) };
   }
   function takePre(kind, key) {
     const x = pre[kind];
-    if (!x || Date.now() - x.at > FRESH_MS || (kind === "month" && x.m !== key)) return null;
+    if (!x || Date.now() - x.at > FRESH_MS || ((kind === "month" || kind === "board") && x.m !== key)) return null;
     pre[kind] = null; return x.p;
   }
 
@@ -2246,7 +2247,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   async function loadBoard(month, keep) {
     if (!keep && bd.data && bd.month === month) { renderBoardDay(); }
     try {
-      const b = await api("board", { month });
+      const b = (!keep && await takePre("board", month)) || await api("board", { month });
       bd.data = b; bd.month = b.month;
       if (!b.days.some(d => d.date === bd.sel)) bd.sel = b.days.some(d => d.date === b.today) ? b.today : b.month + "-01";
       const ym = k => `${+k.slice(0, 4) - 1911}/${+k.slice(5, 7)}`;
