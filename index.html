@@ -131,6 +131,10 @@ table.team th,table.team td{padding:0;border:0;background:none;text-align:center
 table.team thead th{font-family:var(--font-num);color:var(--muted);font-weight:600;cursor:pointer;line-height:1.2;padding:2px 0;border-radius:8px;min-width:30px}
 table.team thead th small{display:block;font-size:.62rem;font-weight:500}
 table.team thead th.we{color:var(--out)} table.team thead th.hol{color:var(--bad)}
+table.team thead th{position:relative}
+table.team th.ms,table.team td.ms{border-left:2px solid var(--line)!important}
+table.team thead tr:first-child th.ms{padding-top:14px}
+table.team .mlab{position:absolute;top:0;left:2px;font-style:normal;font-size:.6rem;font-weight:700;color:var(--in);white-space:nowrap}
 table.team thead th.sel{background:var(--in-soft);color:var(--in)}
 table.team td,table.team th{vertical-align:middle}
 table.team .nm{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;padding:0 8px 0 12px;white-space:nowrap;font-size:.84rem;font-weight:600;color:var(--ink)}
@@ -381,6 +385,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         <span class="chip" id="shift">&nbsp;</span>
         <div class="time" id="now">--:--:--</div>
         <div class="mood" id="mood">&nbsp;</div>
+        <div class="small muted" id="wake-tip" hidden>點一下畫面，就能讓打卡頁保持螢幕亮著</div>
       </div>
       <div class="punch">
         <button class="pbtn in" id="btn-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>上班打卡<small id="st-in">&nbsp;</small></button>
@@ -509,27 +514,13 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       <div class="card">
         <div class="bdnav"><button id="bd-prev" aria-label="前一天">‹</button><b id="bd-title">載入中…</b><button id="bd-next" aria-label="後一天">›</button><button id="bd-today">今天</button></div>
         <div class="teamday" id="bd-day"><div class="empty">載入中…</div></div>
+        <button class="btn ghost" id="bd-open">＋ 登記公出</button>
       </div>
       <div class="card">
-        <h2 style="margin:0" id="bd-month-h">本月出勤</h2>
+        <div class="periodbar"><button class="btn ghost" id="bd-mprev" style="width:auto;padding:8px 14px">‹ 前一個月</button><b id="bd-month-h">出勤表</b><button class="btn ghost" id="bd-mnext" style="width:auto;padding:8px 14px">下一個月 ›</button></div>
         <div class="teambox"><table class="team"><thead id="bd-head"></thead><tbody id="bd-body"></tbody></table></div>
-        <div class="teamlegend"><span class="c w">班</span>上班<span class="c w go">班</span>當天有公出<span class="c lv">假</span>請假（假上＝上午、假下＝下午）<span class="c o">休</span>休息日／例假／國定<span class="c n">·</span>沒有登記</div>
-        <p class="small muted" style="margin:0">點日期可以看那天每個人的出勤。請假只顯示時段，不顯示假別。</p>
+        <div class="teamlegend"><span class="c w">班</span>有上班<span class="c w go">班</span>有請半天假或公出（點日期看時間）<span class="c lv">假</span>整天請假<span class="c o">休</span>休息日／例假／國定<span class="c n">·</span>沒有登記<span class="c o">?</span>還沒排班</div>
       </div>
-      <div class="card" id="bd-form">
-        <h2 id="bd-form-h">登記公出</h2>
-        <div class="seg" id="bd-type" hidden><button aria-pressed="true" data-t="上班">上班</button><button aria-pressed="false" data-t="公出">公出</button><button aria-pressed="false" data-t="請假">請假</button></div>
-        <div class="field"><label for="bd-date">日期</label><input type="date" id="bd-date"></div>
-        <div class="grid2" id="bd-times">
-          <div class="field"><label for="bd-start" id="bd-start-l">外出時間</label><input type="time" id="bd-start"></div>
-          <div class="field"><label for="bd-end" id="bd-end-l">回來時間</label><input type="time" id="bd-end"></div>
-        </div>
-        <div class="seg" id="bd-part" hidden><button aria-pressed="true" data-p="全天">全天</button><button aria-pressed="false" data-p="上午">上午</button><button aria-pressed="false" data-p="下午">下午</button></div>
-        <div class="field" id="bd-reason-f"><label for="bd-reason">事由（選填，大家都看得到）</label><input id="bd-reason" maxlength="100" placeholder="例如：衛生局開會、家訪"></div>
-        <p class="small muted" id="bd-note">登記後，同事在「出勤」頁會看到你這段時間外出洽公。這裡只是讓大家知道，不會影響打卡。</p>
-        <button class="btn" id="bd-save">登記</button>
-        <div class="msg" id="bd-msg"></div>
-        <div class="view" style="gap:8px" id="bd-mine"></div>
       </div>
     </section>
 
@@ -651,6 +642,24 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   <button data-v="mine" id="tab-mine">我的</button>
   <button data-v="admin" id="tab-admin" hidden>管理</button>
 </div></nav>
+
+<div class="overlay" id="bd-ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bd-form-h">
+        <h2 id="bd-form-h">登記公出</h2>
+        <div class="seg" id="bd-type" hidden><button aria-pressed="true" data-t="上班">上班</button><button aria-pressed="false" data-t="公出">公出</button><button aria-pressed="false" data-t="請假">請假</button></div>
+        <div class="field"><label for="bd-date">日期</label><input type="date" id="bd-date"></div>
+        <div class="grid2" id="bd-times">
+          <div class="field"><label for="bd-start" id="bd-start-l">外出時間</label><input type="time" id="bd-start"></div>
+          <div class="field"><label for="bd-end" id="bd-end-l">回來時間</label><input type="time" id="bd-end"></div>
+        </div>
+        <div class="seg" id="bd-part" hidden><button aria-pressed="true" data-p="全天">全天</button><button aria-pressed="false" data-p="上午">上午</button><button aria-pressed="false" data-p="下午">下午</button></div>
+        <div class="field" id="bd-reason-f"><label for="bd-reason">事由（選填，大家都看得到）</label><input id="bd-reason" maxlength="100" placeholder="例如：衛生局開會、家訪"></div>
+        <p class="small muted" id="bd-note">登記後，同事在「出勤」頁會看到你這段時間外出洽公。這裡只是讓大家知道，不會影響打卡。</p>
+        <div class="grid2"><button class="btn ghost" id="bd-close">關閉</button><button class="btn" id="bd-save">登記</button></div>
+        <div class="msg" id="bd-msg"></div>
+        <div class="view" style="gap:8px" id="bd-mine"></div>
+  </div>
+</div>
 
 <div class="overlay" id="sc-ov" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sc-ed-title">
@@ -1466,20 +1475,40 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   }
   function stopGps() { if (gpsWatch != null) { try { navigator.geolocation.clearWatch(gpsWatch); } catch (e) {} } gpsWatch = null; clearTimeout(gpsStop); }
   // ---- 打卡頁保持螢幕亮著（Wake Lock）。離開打卡頁、App 切到背景就放開；10 分鐘沒碰螢幕也會放開，避免耗電 ----
-  let wakeLock = null, wakeIdle = null;
+  // 有些手機（例如 iPhone 加到主畫面、LINE 內建瀏覽器）不支援或不理會 Wake Lock，所以同時播放一段看不見的靜音小影片當備援
+  let wakeLock = null, wakeIdle = null, wakeVid = null, wakeOn = false;
+  function wakeVideo() {
+    if (wakeVid) return wakeVid;
+    const v = document.createElement("video");
+    v.setAttribute("playsinline", ""); v.setAttribute("muted", ""); v.muted = true; v.loop = true; v.setAttribute("aria-hidden", "true");
+    v.style.cssText = "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none;z-index:-1";
+    v.innerHTML = '<source type="video/webm" src="data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAH7EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggHl7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYhkj3gDHzDmWpyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhDuaygDgibCBArqBApqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYhkj3gDHzDmWmfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnXB54EAo6KBAACAEAIAnQEqAgACAAvHCIWFiJmEiD+CAAwNYAD+5rUAo5iBA+gAsQEALxH8ABgAMD/0DAAAAP7mtQAcU7trkbuPs4EAt4r3gQHxggGf8IED"><source type="video/mp4" src="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMxbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlt0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAIAAAACAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHTbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABfm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAT5zdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAIAAgBIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAGWdkAAqs2V+IiMBEAAADAAQAAAMACDxIllgBAARo77yw/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAAt0AAALdAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAC0QAAAAwAAAAUc3RjbwAAAAAAAAABAAADYQAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAALlbWRhdAAAArcGBf//s9xF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0xIHJlZj0xIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgzIG1lPWhleCBzdWJtZT0yIHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTAgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0wIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PTAgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBzdGl0Y2hhYmxlPTEgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTMgYl9weXJhbWlkPTIgYl9hZGFwdD0xIGJfYmlhcz0wIGRpcmVjdD0xIHdlaWdodGI9MSBvcGVuX2dvcD0wIHdlaWdodHA9MSBrZXlpbnQ9MjUwIGtleWludF9taW49MSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTEwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0xOjEuMDAAgAAAABJliIQAGf/sf8JVf9ECkR5tf/EAAAAIQZohGIMf/vA=">';
+    document.body.appendChild(v); return (wakeVid = v);
+  }
   async function keepAwake() {
     clearTimeout(wakeIdle); wakeIdle = setTimeout(releaseAwake, 600000);
-    if (wakeLock || !("wakeLock" in navigator) || document.hidden) return;
-    try { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } catch (e) { wakeLock = null; }
+    if (document.hidden) return;
+    wakeOn = true;
+    let lockOk = !!wakeLock, vidOk = false;
+    if (!wakeLock && "wakeLock" in navigator) {
+      try { wakeLock = await navigator.wakeLock.request("screen"); lockOk = true; wakeLock.addEventListener("release", () => { wakeLock = null; }); } catch (e) { wakeLock = null; }
+    }
+    try { const v = wakeVideo(); if (v.paused) await v.play(); vidOk = !v.paused; } catch (e) { vidOk = false; }
+    if (!wakeOn) { releaseAwake(); return; }
+    $("wake-tip").hidden = lockOk || vidOk;
   }
-  function releaseAwake() { clearTimeout(wakeIdle); if (wakeLock) { try { wakeLock.release(); } catch (e) {} } wakeLock = null; }
+  function releaseAwake() {
+    wakeOn = false; clearTimeout(wakeIdle);
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} } wakeLock = null;
+    if (wakeVid) { try { wakeVid.pause(); } catch (e) {} }
+  }
   const onPunchPage = () => boot && !$("v-punch").hidden;
   ["touchstart", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (onPunchPage()) keepAwake(); }, { passive: true }));
 
   // App 切到背景超過 5 分鐘再回來：回到打卡頁（正在填寫表單或編輯中就不跳）
   const AWAY_MS = 300000;   // 離開超過 5 分鐘才回到打卡頁
   let hiddenAt = 0;
-  const busyEditing = () => { const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !$("sc-ov").hidden || !$("me-menu").hidden; };
+  const busyEditing = () => { const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !$("sc-ov").hidden || !$("bd-ov").hidden || !$("me-menu").hidden; };
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); store.set("pt_tab_at", String(hiddenAt)); stopGps(); releaseAwake(); return; }
     if (boot && hiddenAt && Date.now() - hiddenAt > AWAY_MS && $("v-punch").hidden && !busyEditing()) show("punch");
@@ -2157,15 +2186,13 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
 
   // ---- 出勤看板（所有人） ----
   const bd = { month: "", data: null, sel: "", type: "公出", part: "全天" };
-  const partTxt = l => l.part === "上" ? "上午" : l.part === "下" ? "下午" : l.part ? l.part : "全天";
+  const partTxt = l => !l.part ? "全天" : (l.part === "上" ? "上午 " : l.part === "下" ? "下午 " : "") + (l.start && l.end ? `${l.start}–${l.end}` : l.part);
+  // 表格只看「有沒有上班」：半天假、公出都算有上班；整天請假才顯示「假」。時段細節在上方文字
   function boardCell(c) {
-    const go = c.out && c.out.length ? " go" : "";
-    if (c.lv && c.lv.length) {
-      const fullLv = c.lv.reduce((a, l) => a + l.hours, 0) >= 7.99 || c.lv.some(l => !l.part);
-      const t = fullLv ? "假" : c.lv.length > 1 ? "假" : "假" + c.lv[0].part;
-      return `<span class="c lv${go}">${esc(t.length > 3 ? "假" : t)}</span>`;
-    }
-    if (c.w) return `<span class="c w${go}">${esc(c.code || "班")}</span>`;
+    const fullLv = c.lv && c.lv.length && (c.lv.reduce((a, l) => a + l.hours, 0) >= 7.99 || c.lv.some(l => !l.part));
+    if (fullLv && !(c.out && c.out.length)) return `<span class="c lv">假</span>`;
+    const chg = (c.out && c.out.length) || (c.lv && c.lv.length) ? " go" : "";   // 有半天假或公出：右上角加圓點，提醒往上看時間
+    if (c.w || chg) return `<span class="c w${chg}">${esc(c.code && c.code !== "外" ? c.code : "班")}</span>`;
     if (c.k === "未回報") return `<span class="c n">·</span>`;
     return `<span class="c o">${esc(OFF[c.k] || "休")}</span>`;
   }
@@ -2180,7 +2207,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
         const live = isToday && nowT >= o.start && nowT < o.end;
         outs.push(`<span class="pp go">${esc(p.name)}<small>${esc(o.start)}–${esc(o.end)}${o.reason ? "・" + esc(o.reason) : ""}</small>${live ? '<span class="tg go">公出中</span>' : ""}</span>`);
       });
-      (c.lv || []).forEach(l => leave.push(`<span class="pp lv">${esc(p.name)}<small>${partTxt(l)}</small></span>`));
+      if (c.lv && c.lv.length) leave.push({ full: c.lv.reduce((a, l) => a + l.hours, 0) >= 7.99 || c.lv.some(l => !l.part), html: `<span class="pp lv">${esc(p.name)}<small>${c.lv.map(partTxt).join("、")}</small></span>` });
       const fullLv = c.lv && (c.lv.reduce((a, l) => a + l.hours, 0) >= 7.99 || c.lv.some(l => !l.part));
       if (c.w && !fullLv) {
         let t = c.t || "";
@@ -2191,15 +2218,17 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
           if (c.now === "out") tag += '<span class="tg">已下班</span>';
           else if (!c.now && !c.out && t && nowT > t.split("–")[0]) tag += '<span class="tg">還沒打卡</span>';
         }
-        work.push(`<span class="pp">${esc(p.name)}${t ? `<small>${esc(t)}</small>` : ""}${tag}</span>`);
+        work.push(p.name);
       } else if (!c.w && c.k === "未回報") none.push(`<span class="pp">${esc(p.name)}</span>`);
       else if (!c.w && !c.lv) off.push(`<span class="pp">${esc(p.name)}</span>`);
     });
     const wd = TWD[new Date(d.date + "T00:00:00").getDay()];
     $("bd-title").textContent = `${roc(d.date)}${roc(d.date).includes(wd) ? "" : `（${wd}）`}${isToday ? "・今天" : ""}${d.name ? "・" + d.name : ""}`;
     const grp = (t, a, e) => `<div class="grp"><h3>${t}（${a.length}）</h3><div class="ppl">${a.length ? a.join("") : `<span class="small muted">${e}</span>`}</div></div>`;
-    $("bd-day").innerHTML = (outs.length ? grp("公出", outs, "") : "") + grp("上班", work, "沒有人上班") + grp("請假", leave, "沒有人請假") +
-      (off.length ? grp("休息", off, "") : "") + (none.length ? grp("沒有登記", none, "") : "");
+    const fullL = leave.filter(x => x.full).map(x => x.html), halfL = leave.filter(x => !x.full).map(x => x.html);
+    $("bd-day").innerHTML = (outs.length ? grp("公出", outs, "") : "") + (fullL.length ? grp("整天請假", fullL, "") : "") + (halfL.length ? grp("半天／部分時段請假", halfL, "") : "") +
+      (!outs.length && !leave.length ? `<div class="empty">${isToday ? "今天" : "這天"}沒有人請假或公出</div>` : "") +
+      `<p class="small muted" style="margin:0">${isToday ? "今天" : "這天"}上班 ${work.length} 人${off.length ? `・休息 ${off.length} 人` : ""}${none.length ? `・沒有登記 ${none.length} 人` : ""}</p>`;
     document.querySelectorAll("#bd-head th[data-i], #bd-body td[data-i]").forEach(x => x.classList.toggle("sel", x.dataset.i == i));
     $("bd-today").hidden = isToday;
   }
@@ -2219,11 +2248,12 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     try {
       const b = await api("board", { month });
       bd.data = b; bd.month = b.month;
-      if (!b.days.some(d => d.date === bd.sel)) bd.sel = b.days.some(d => d.date === b.today) ? b.today : b.days[0].date;
-      $("bd-month-h").textContent = `${+b.month.slice(0, 4) - 1911} 年 ${+b.month.slice(5)} 月出勤`;
-      $("bd-head").innerHTML = `<tr><th class="nm"></th>${b.days.map((d, i) => { const w = new Date(d.date + "T00:00:00").getDay();
-        return `<th data-i="${i}" class="${d.holiday ? "hol" : w === 0 || w === 6 ? "we" : ""}" title="${esc(d.name)}">${+d.date.slice(8)}<small>${TWD[w]}</small></th>`; }).join("")}</tr>`;
-      $("bd-body").innerHTML = b.people.map(p => `<tr><td class="nm">${esc(p.name)}</td>${p.cells.map((c, i) => `<td data-i="${i}">${boardCell(c)}</td>`).join("")}</tr>`).join("");
+      if (!b.days.some(d => d.date === bd.sel)) bd.sel = b.days.some(d => d.date === b.today) ? b.today : b.month + "-01";
+      const ym = k => `${+k.slice(0, 4) - 1911}/${+k.slice(5, 7)}`;
+      $("bd-month-h").textContent = `${ym(b.from)} – ${ym(b.to)}`;
+      $("bd-head").innerHTML = `<tr><th class="nm"></th>${b.days.map((d, i) => { const w = new Date(d.date + "T00:00:00").getDay(), ms = d.date.endsWith("-01");
+        return `<th data-i="${i}" class="${d.holiday ? "hol" : w === 0 || w === 6 ? "we" : ""}${ms ? " ms" : ""}" title="${esc(d.name)}">${ms ? `<i class="mlab">${+d.date.slice(5, 7)}月</i>` : ""}${+d.date.slice(8)}<small>${TWD[w]}</small></th>`; }).join("")}</tr>`;
+      $("bd-body").innerHTML = b.people.map(p => `<tr><td class="nm">${esc(p.name)}</td>${p.cells.map((c, i) => `<td data-i="${i}"${b.days[i].date.endsWith("-01") ? ' class="ms"' : ""}>${boardCell(c)}</td>`).join("")}</tr>`).join("");
       document.querySelectorAll("#bd-head th[data-i], #bd-body td[data-i]").forEach(x => x.onclick = () => { bd.sel = b.days[+x.dataset.i].date; renderBoardDay(); });
       renderBoardDay(); renderBoardMine(b.mine);
       const th = $("bd-head").querySelector("th.sel"); if (th && !keep) th.scrollIntoView({ block: "nearest", inline: "center" });
@@ -2234,11 +2264,13 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const d = new Date(bd.sel + "T00:00:00"); d.setDate(d.getDate() + n);
     const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     bd.sel = k;
-    if (k.slice(0, 7) !== bd.month) loadBoard(k.slice(0, 7)); else renderBoardDay();
+    if (!bd.data || k < bd.data.from || k > bd.data.to) loadBoard(k.slice(0, 7)); else renderBoardDay();
   }
   $("bd-prev").onclick = () => moveBoardDay(-1);
   $("bd-next").onclick = () => moveBoardDay(1);
-  $("bd-today").onclick = () => { const t = todayStr(); bd.sel = t; if (t.slice(0, 7) !== bd.month) loadBoard(t.slice(0, 7)); else renderBoardDay(); };
+  $("bd-today").onclick = () => { const t = todayStr(); bd.sel = t; if (t.slice(0, 7) !== bd.month) loadBoard(t.slice(0, 7)); else { renderBoardDay(); const th = $("bd-head").querySelector("th.sel"); if (th) th.scrollIntoView({ block: "nearest", inline: "center" }); } };
+  $("bd-mprev").onclick = () => { const m = shiftMonth(bd.month || todayStr().slice(0, 7), -1); loadBoard(m); };
+  $("bd-mnext").onclick = () => { const m = shiftMonth(bd.month || todayStr().slice(0, 7), 1); loadBoard(m); };
   function syncBoardForm() {
     const t = bd.type;
     $("bd-type").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
@@ -2254,11 +2286,15 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     bd.type = np ? "上班" : "公出";
     $("bd-type").hidden = !np;
     $("bd-form-h").textContent = np ? "登記我的出勤" : "登記公出";
+    $("bd-open").textContent = np ? "＋ 登記我的出勤（上班／公出／請假）" : "＋ 登記公出";
     $("bd-date").value = todayStr();
     syncBoardForm();
   }
   $("bd-type").querySelectorAll("button").forEach(b => b.onclick = () => { bd.type = b.dataset.t; syncBoardForm(); });
   $("bd-part").querySelectorAll("button").forEach(b => b.onclick = () => { bd.part = b.dataset.p; $("bd-part").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("bd-open").onclick = () => { $("bd-date").value = bd.sel && bd.sel >= todayStr() ? bd.sel : todayStr(); msg("bd-msg", ""); $("bd-ov").hidden = false; };
+  $("bd-close").onclick = () => { $("bd-ov").hidden = true; };
+  $("bd-ov").onclick = e => { if (e.target === $("bd-ov")) $("bd-ov").hidden = true; };
   $("bd-save").onclick = async () => {
     $("bd-save").disabled = true; msg("bd-msg", "登記中…");
     try {
@@ -2267,6 +2303,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       msg("bd-msg", `已登記 ${md(rc.date)} ${rc.type}${when}`, "ok");
       $("bd-reason").value = ""; $("bd-start").value = $("bd-end").value = "";
       renderBoardMine(r.mine);
+      setTimeout(() => { $("bd-ov").hidden = true; }, 900);
       bd.sel = r.record.date; loadBoard(r.record.date.slice(0, 7), true);
     } catch (e) { msg("bd-msg", e.message, "err"); }
     finally { $("bd-save").disabled = false; }
