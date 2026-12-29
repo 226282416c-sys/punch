@@ -457,7 +457,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
           <div class="field"><label for="sw-from">原本上班的日子</label><input type="date" id="sw-from"></div>
           <div class="field"><label for="sw-to">改到哪一天上班</label><input type="date" id="sw-to"></div>
         </div>
-        <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sw-same" style="width:auto" checked> 上下班時間跟原本一樣</label>
+        <label style="margin:0">原本那天要調出</label>
+        <div class="seg" id="sw-part"><button aria-pressed="true" data-p="全天">全天</button><button aria-pressed="false" data-p="上午">上午</button><button aria-pressed="false" data-p="下午">下午</button></div>
+        <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sw-same" style="width:auto" checked> <span id="sw-same-t">新的那天上下班時間跟原本一樣</span></label>
         <div class="grid2" id="sw-times" hidden>
           <div class="field"><label for="sw-start">上班時間</label><input type="time" id="sw-start" value="08:00"></div>
           <div class="field"><label for="sw-end">下班時間</label><input type="time" id="sw-end" value="17:00"></div>
@@ -770,6 +772,9 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     $("tab-sched").hidden = !p.isShift;
     if (p.noPunch) ["tab-punch","tab-forms","tab-sched","tab-mine","tab-admin"].forEach(id => $(id).hidden = true);
     setupBoardForm();
+    // 調班只開放給人員表「可調班」＝是的人
+    const swBtn = document.querySelector('#form-seg button[data-f="sw"]');
+    if (swBtn) { swBtn.hidden = !p.canSwap; if (!p.canSwap && swBtn.getAttribute("aria-pressed") === "true") document.querySelector('#form-seg button[data-f="leave"]').click(); }
     $("lv-kind").innerHTML = boot.leaveKinds.map(k => `<option>${esc(k)}</option>`).join("");
     const groups = {};
     Object.entries(boot.mourning || {}).forEach(([rel, d]) => (groups[d] = groups[d] || []).push(rel));
@@ -1596,12 +1601,17 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
 
   // ---- 調班 ----
   $("sw-same").onchange = () => { $("sw-times").hidden = $("sw-same").checked; };
+  let swPart = "全天";
+  $("sw-part").querySelectorAll("button").forEach(b => b.onclick = () => {
+    swPart = b.dataset.p; $("sw-part").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("sw-same-t").textContent = swPart === "全天" ? "新的那天上下班時間跟原本一樣" : `新的那天上原本${swPart}的時段`;
+  });
   $("btn-swap").onclick = async () => {
     $("btn-swap").disabled = true; msg("sw-msg", "送出中…");
     try {
       const same = $("sw-same").checked;
-      const r = await api("swap", { from: $("sw-from").value, to: $("sw-to").value, start: same ? "" : $("sw-start").value, end: same ? "" : $("sw-end").value, reason: $("sw-reason").value });
-      const t = `${md(r.record.from)} 的班改到 ${md(r.record.to)}（${r.record.start}–${r.record.end}）`;
+      const r = await api("swap", { from: $("sw-from").value, to: $("sw-to").value, part: swPart, start: same ? "" : $("sw-start").value, end: same ? "" : $("sw-end").value, reason: $("sw-reason").value });
+      const t = `${md(r.record.from)}${r.record.part && r.record.part !== "全天" ? r.record.part : ""} 的班改到 ${md(r.record.to)}（${r.record.start}–${r.record.end}）`;
       msg("sw-msg", r.autoApproved ? `${t}，提前申請已自動核准` : r.approved ? `${t}，已核准` : `${t}，已送出，等待${r.approver ? " " + r.approver + " " : "審核人"}審核`, "ok");
       $("sw-reason").value = ""; pre.month = null; loadMyReq();
     } catch (e) { msg("sw-msg", e.message, "err"); }
@@ -1703,7 +1713,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   }
   const stamp = x => String(x.loggedAt || "");
   const reviewLine = g => g.reviewer || g.reviewNote ? `<div class="meta">${g.reviewer ? esc(g.reviewer) + " " : ""}${g.reviewedAt ? esc(g.reviewedAt.slice(5, 16).replace("-", "/")) : ""}${g.reviewNote ? "：" + esc(g.reviewNote) : ""}</div>` : "";
-  const swWhen = w => `${roc(w.from)} → ${roc(w.to)}　${esc(w.start)}–${esc(w.end)}`;
+  const swWhen = w => `${roc(w.from)}${w.part && w.part !== "全天" ? " " + esc(w.part) : ""} → ${roc(w.to)}　${esc(w.start)}–${esc(w.end)}`;
   const otWhen = o => `${roc(o.date)}　${esc(o.start)}–${esc(o.end)}　共 ${o.hours} 小時`;
   async function loadMyReq() {
     try {
@@ -2050,6 +2060,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       const dd = +d.date.slice(8);
       let times = d.in || d.out ? `<span class="tm">${esc((d.in || "--").replace("次日 ", ""))}<br>${esc((d.out || "--").replace("次日 ", ""))}</span>` : "";
       if (d.swap === "in") times += `<span class="lbs"><i class="lb sw">調入</i></span>`;
+      if (d.swap === "half") times += `<span class="lbs"><i class="lb sw">調出${esc(d.swapPart || "")}</i></span>`;
       // 有請假的日子：一種假 → 直接顯示假別＋時段；多種假或已過的半天假 → 用小標籤（特上、補下…），虛線＝待審核
       const lv = r.leaves.filter(l => l.date === d.date && l.status !== "駁回" && l.status !== "取消" && l.start && l.end);   // 沒填時段的是餘額調整，不算請假
       let pendCls = "";
@@ -2204,7 +2215,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   function boardCell(c) {
     const fullLv = c.lv && c.lv.length && (c.lv.reduce((a, l) => a + l.hours, 0) >= 7.99 || c.lv.some(l => !l.part));
     if (fullLv && !(c.out && c.out.length)) return `<span class="c lv">假</span>`;
-    const chg = (c.out && c.out.length) || (c.lv && c.lv.length) ? " go" : "";   // 有半天假或公出：右上角加圓點，提醒往上看時間
+    const chg = (c.out && c.out.length) || (c.lv && c.lv.length) || c.fo || c.sw ? " go" : "";   // 有半天假或公出：右上角加圓點，提醒往上看時間
     if (c.w || chg) return `<span class="c w${chg}">${esc(c.code && c.code !== "外" ? c.code : "班")}</span>`;
     if (c.k === "未回報") return `<span class="c n">·</span>`;
     return `<span class="c o">${esc(OFF[c.k] || "休")}</span>`;
@@ -2213,9 +2224,11 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const b = bd.data; if (!b) return;
     const i = b.days.findIndex(d => d.date === bd.sel); if (i < 0) return;
     const d = b.days[i], isToday = d.date === b.today, nowT = b.nowTime || "";
-    const outs = [], work = [], leave = [], off = [], none = [];
+    const outs = [], work = [], leave = [], off = [], none = [], swp = [];
     bdPeople().forEach(p => {
       const c = p.cells[i];
+      if (c.fo) outs.push(`<span class="pp go">${esc(p.name)}<small>${esc(c.fo)}</small></span>`);
+      if (c.sw) swp.push(`<span class="pp">${esc(p.name)}<small>${esc(c.sw)}不在</small></span>`);
       (c.out || []).forEach(o => {
         const live = isToday && nowT >= o.start && nowT < o.end;
         outs.push(`<span class="pp go">${esc(p.name)}<small>${esc(o.start)}–${esc(o.end)}${o.reason ? "・" + esc(o.reason) : ""}</small>${live ? '<span class="tg go">公出中</span>' : ""}</span>`);
@@ -2239,8 +2252,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     $("bd-title").textContent = `${roc(d.date)}${roc(d.date).includes(wd) ? "" : `（${wd}）`}${isToday ? "・今天" : ""}${d.name ? "・" + d.name : ""}`;
     const grp = (t, a, e) => `<div class="grp"><h3>${t}（${a.length}）</h3><div class="ppl">${a.length ? a.join("") : `<span class="small muted">${e}</span>`}</div></div>`;
     const fullL = leave.filter(x => x.full).map(x => x.html), halfL = leave.filter(x => !x.full).map(x => x.html);
-    $("bd-day").innerHTML = (outs.length ? grp("公出", outs, "") : "") + (fullL.length ? grp("整天請假", fullL, "") : "") + (halfL.length ? grp("半天／部分時段請假", halfL, "") : "") +
-      (!outs.length && !leave.length ? `<div class="empty">${isToday ? "今天" : "這天"}沒有人請假或公出</div>` : "") +
+    $("bd-day").innerHTML = (outs.length ? grp("公出", outs, "") : "") + (fullL.length ? grp("整天請假", fullL, "") : "") + (halfL.length ? grp("半天／部分時段請假", halfL, "") : "") + (swp.length ? grp("半天調班", swp, "") : "") +
+      (!outs.length && !leave.length && !swp.length ? `<div class="empty">${isToday ? "今天" : "這天"}沒有人請假或公出</div>` : "") +
       `<p class="small muted" style="margin:0">${isToday ? "今天" : "這天"}上班 ${work.length} 人${off.length ? `・休息 ${off.length} 人` : ""}${none.length ? `・沒有登記 ${none.length} 人` : ""}</p>`;
     document.querySelectorAll("#bd-head th[data-i], #bd-body td[data-i]").forEach(x => x.classList.toggle("sel", x.dataset.i == i));
     $("bd-today").hidden = isToday;
@@ -2338,7 +2351,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       return `<span class="c lv${p}">${esc(kinds.length > 1 ? kinds.map(k => k[0]).join("") : kinds[0])}</span>`;
     }
     if (c.swap === "out") return `<span class="c o sw" title="調到 ${esc(c.swapWith)}">調</span>`;
-    if (c.w) return `<span class="c w${c.swap === "in" ? " sw" : ""}"${c.swap === "in" ? ` title="從 ${esc(c.swapWith)} 調過來"` : ""}>${esc(c.code)}</span>`;
+    if (c.w) return `<span class="c w${c.swap === "in" || c.swap === "half" ? " sw" : ""}"${c.swap === "in" ? ` title="從 ${esc(c.swapWith)} 調過來"` : c.swap === "half" ? ` title="半天調到 ${esc(c.swapWith)}"` : ""}>${esc(c.code)}</span>`;
     return `<span class="c ${c.k === "未排班" ? "n" : "o"}">${esc(OFF[c.k] || "休")}</span>`;
   }
   function renderTeamDay() {
