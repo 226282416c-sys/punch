@@ -513,6 +513,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     <section id="v-board" class="view" hidden>
       <div class="card">
         <div class="bdnav"><button id="bd-prev" aria-label="前一天">‹</button><b id="bd-title">載入中…</b><button id="bd-next" aria-label="後一天">›</button><button id="bd-today">今天</button></div>
+        <div class="seg" id="bd-site" hidden></div>
         <div class="teamday" id="bd-day"><div class="empty">載入中…</div></div>
         <button class="btn ghost" id="bd-open">＋ 登記公出</button>
       </div>
@@ -2186,7 +2187,18 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
   }
 
   // ---- 出勤看板（所有人） ----
-  const bd = { month: "", data: null, sel: "", type: "公出", part: "全天" };
+  const bd = { month: "", data: null, sel: "", type: "公出", part: "全天", site: "" };
+  // 主管可以切換院區；一般同仁後端只會給同院區的人
+  const bdPeople = () => (bd.data ? bd.data.people : []).filter(p => !bd.site || (p.site || "（未填院區）") === bd.site);
+  function renderSiteSeg() {
+    const b = bd.data, el = $("bd-site");
+    const sites = b && b.allSites ? [...new Set(b.people.map(p => p.site || "（未填院區）"))] : [];
+    el.hidden = sites.length < 2;
+    if (el.hidden) { bd.site = ""; return; }
+    if (bd.site && !sites.includes(bd.site)) bd.site = "";
+    el.innerHTML = ["", ...sites].map(x => `<button aria-pressed="${x === bd.site}" data-s="${esc(x)}">${esc(x || "全部院區")}</button>`).join("");
+    el.querySelectorAll("button").forEach(btn => btn.onclick = () => { bd.site = btn.dataset.s; renderSiteSeg(); renderBoardTable(); renderBoardDay(); });
+  }
   const partTxt = l => !l.part ? "全天" : (l.part === "上" ? "上午 " : l.part === "下" ? "下午 " : "") + (l.start && l.end ? `${l.start}–${l.end}` : l.part);
   // 表格只看「有沒有上班」：半天假、公出都算有上班；整天請假才顯示「假」。時段細節在上方文字
   function boardCell(c) {
@@ -2202,7 +2214,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const i = b.days.findIndex(d => d.date === bd.sel); if (i < 0) return;
     const d = b.days[i], isToday = d.date === b.today, nowT = b.nowTime || "";
     const outs = [], work = [], leave = [], off = [], none = [];
-    b.people.forEach(p => {
+    bdPeople().forEach(p => {
       const c = p.cells[i];
       (c.out || []).forEach(o => {
         const live = isToday && nowT >= o.start && nowT < o.end;
@@ -2244,6 +2256,12 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       catch (e) { msg("bd-msg", e.message, "err"); b.disabled = false; }
     });
   }
+  function renderBoardTable() {
+    const b = bd.data; if (!b) return;
+    const ppl = bdPeople().slice().sort((x, y) => bd.site || !b.allSites ? 0 : String(x.site).localeCompare(String(y.site)));
+    $("bd-body").innerHTML = ppl.map(p => `<tr><td class="nm">${esc(p.name)}</td>${p.cells.map((c, i) => `<td data-i="${i}"${b.days[i].date.endsWith("-01") ? ' class="ms"' : ""}>${boardCell(c)}</td>`).join("")}</tr>`).join("");
+    document.querySelectorAll("#bd-head th[data-i], #bd-body td[data-i]").forEach(x => x.onclick = () => { bd.sel = b.days[+x.dataset.i].date; renderBoardDay(); });
+  }
   async function loadBoard(month, keep) {
     if (!keep && bd.data && bd.month === month) { renderBoardDay(); }
     try {
@@ -2254,8 +2272,7 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
       $("bd-month-h").textContent = `${ym(b.from)} – ${ym(b.to)}`;
       $("bd-head").innerHTML = `<tr><th class="nm"></th>${b.days.map((d, i) => { const w = new Date(d.date + "T00:00:00").getDay(), ms = d.date.endsWith("-01");
         return `<th data-i="${i}" class="${d.holiday ? "hol" : w === 0 || w === 6 ? "we" : ""}${ms ? " ms" : ""}" title="${esc(d.name)}">${ms ? `<i class="mlab">${+d.date.slice(5, 7)}月</i>` : ""}${+d.date.slice(8)}<small>${TWD[w]}</small></th>`; }).join("")}</tr>`;
-      $("bd-body").innerHTML = b.people.map(p => `<tr><td class="nm">${esc(p.name)}</td>${p.cells.map((c, i) => `<td data-i="${i}"${b.days[i].date.endsWith("-01") ? ' class="ms"' : ""}>${boardCell(c)}</td>`).join("")}</tr>`).join("");
-      document.querySelectorAll("#bd-head th[data-i], #bd-body td[data-i]").forEach(x => x.onclick = () => { bd.sel = b.days[+x.dataset.i].date; renderBoardDay(); });
+      renderSiteSeg(); renderBoardTable();
       renderBoardDay(); renderBoardMine(b.mine);
       const th = $("bd-head").querySelector("th.sel"); if (th && !keep) th.scrollIntoView({ block: "nearest", inline: "center" });
     } catch (e) { $("bd-day").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
