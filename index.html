@@ -2105,6 +2105,12 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     h += ps.length ? ps.map(p => `<div class="r"><span class="tag ${p.type === "上班" ? "in" : "out"}">${p.type}</span><span class="t">${esc(p.time)}</span><span class="note">${badges(p)} ${esc(p.reason)}</span></div>`).join("")
       : `<div class="r muted">${d.date > todayStr() ? "還沒到這一天" : "這天沒有打卡紀錄"}</div>`;
     lv.forEach(l => { h += `<div class="r"><span class="tag warn">${esc(l.kind)}${l.start ? (l.status && l.status !== "核准" ? "・" + esc(l.status) : "") : "・餘額調整"}</span><span class="t">${l.start ? esc(l.start) + "–" + esc(l.end) : ""}</span><span class="note">${l.hours} 小時 ${esc(l.reason)}</span></div>`; });
+    // 調班：這天調出去的、調進來的
+    (mine.swaps || []).forEach(w => {
+      const st = w.status === "核准" ? "" : "・" + esc(w.status), pt = w.part && w.part !== "全天" ? w.part : "整天";
+      if (w.from === d.date) h += `<div class="r"><span class="tag sw">調班${st}</span><span class="t">${pt}</span><span class="note">調到 ${md(w.to)}${roc(w.to).slice(-3)}${esc(w.start)}–${esc(w.end)} 上班${w.reason ? "　" + esc(w.reason) : ""}</span></div>`;
+      if (w.to === d.date) h += `<div class="r"><span class="tag sw">調班${st}</span><span class="t">${esc(w.start)}–${esc(w.end)}</span><span class="note">從 ${md(w.from)}${roc(w.from).slice(-3)}${pt === "整天" ? "" : pt}調過來${w.reason ? "　" + esc(w.reason) : ""}</span></div>`;
+    });
     if (d.flags.length) h += `<div class="r" style="color:var(--bad)">${esc(d.flags.join("、"))}</div>`;
     if (d.missingIn || d.missingOut) h += `<div class="r small muted">忘記打卡的話，可以到「申請 → 忘打卡」補登。</div>`;
     h += "</div>";
@@ -2227,8 +2233,8 @@ nav.tabs button[aria-current="true"]{background:var(--in-soft);color:var(--in);f
     const outs = [], work = [], leave = [], off = [], none = [], swp = [];
     bdPeople().forEach(p => {
       const c = p.cells[i];
-      if (c.fo) outs.push(`<span class="pp go">${esc(p.name)}<small>${esc(c.fo)}</small></span>`);
-      if (c.sw) swp.push(`<span class="pp">${esc(p.name)}<small>${esc(c.sw)}不在</small></span>`);
+      if (c.fo) outs.push(`<span class="pp go">${esc(p.name)}<small>${esc(c.fo.s)}–${esc(c.fo.e)}</small></span>`);
+      if (c.sw) swp.push(`<span class="pp">${esc(p.name)}<small>${esc(c.sw.s)}–${esc(c.sw.e)} 不在</small></span>`);
       (c.out || []).forEach(o => {
         const live = isToday && nowT >= o.start && nowT < o.end;
         outs.push(`<span class="pp go">${esc(p.name)}<small>${esc(o.start)}–${esc(o.end)}${o.reason ? "・" + esc(o.reason) : ""}</small>${live ? '<span class="tg go">公出中</span>' : ""}</span>`);
